@@ -18,6 +18,7 @@ const DEFAULT_PLANS = [
     { team: 'Unicobros', name: 'Tuya - 3 Cuotas',         coefficient: 1.0000, color: 'purple' },
     { team: 'Unicobros', name: 'Tuya - 5 Cuotas',         coefficient: 1.1124, color: 'purple' },
     { team: 'Unicobros', name: 'Tuya - 10 Cuotas',        coefficient: 1.2122, color: 'purple' },
+    { team: 'Unicobros', name: 'Tuya - 15 Cuotas',        coefficient: 1.3320, color: 'purple' },
     { team: 'Unicobros', name: 'Naranja - 1 Pago',        coefficient: 1.0000, color: 'purple' },
     { team: 'Unicobros', name: 'Naranja - Plan Z',        coefficient: 1.1755, color: 'purple' },
 
@@ -44,5 +45,5 @@ const DEFAULT_PLANS = [
     { team: 'Fiserv', name: 'Naranja - 15 Cuotas',    coefficient: 1.3320, color: 'orange' }
 ];
 
-const PLANES_VERSION    = 'ryr_plans_v11';
+const PLANES_VERSION    = 'ryr_plans_v12';
 const PLANES_UPDATED    = 'Noviembre 2026';
