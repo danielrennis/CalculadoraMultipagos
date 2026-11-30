@@ -1,5 +1,5 @@
 {
-  "version": "ryr_plans_v13",
+  "version": "ryr_plans_v14",
   "updated": "Diciembre 2026",
   "plans": [
     {
@@ -65,37 +65,37 @@
     {
       "team": "MP Point",
       "name": "Point - 2 Cuotas",
-      "coefficient": 1.0918,
+      "coefficient": 1.1162,
       "color": "yellow"
     },
     {
       "team": "MP Point",
       "name": "Point - 3 Cuotas",
-      "coefficient": 1.1079,
+      "coefficient": 1.133,
       "color": "yellow"
     },
     {
       "team": "MP Point",
       "name": "Point - 6 Cuotas",
-      "coefficient": 1.1824,
+      "coefficient": 1.2111,
       "color": "yellow"
     },
     {
       "team": "MP Point",
       "name": "Point - 9 Cuotas",
-      "coefficient": 1.2373,
+      "coefficient": 1.2687,
       "color": "yellow"
     },
     {
       "team": "MP Point",
       "name": "Point - 12 Cuotas",
-      "coefficient": 1.3099,
+      "coefficient": 1.3452,
       "color": "yellow"
     },
     {
       "team": "MP Point",
       "name": "Point - 18 Cuotas",
-      "coefficient": 1.5803,
+      "coefficient": 1.6321,
       "color": "yellow"
     },
     {
