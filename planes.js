@@ -23,12 +23,12 @@ const DEFAULT_PLANS = [
     { team: 'Unicobros', name: 'Naranja - Plan Z',        coefficient: 1.1755, color: 'purple' },
 
     /* --- MP POINT --- */
-    { team: 'MP Point', name: 'Point - 2 Cuotas',  coefficient: 1.1296, color: 'yellow' },
-    { team: 'MP Point', name: 'Point - 3 Cuotas',  coefficient: 1.1508, color: 'yellow' },
-    { team: 'MP Point', name: 'Point - 6 Cuotas',  coefficient: 1.2519, color: 'yellow' },
-    { team: 'MP Point', name: 'Point - 9 Cuotas',  coefficient: 1.3545, color: 'yellow' },
-    { team: 'MP Point', name: 'Point - 12 Cuotas', coefficient: 1.4547, color: 'yellow' },
-    { team: 'MP Point', name: 'Point - 18 Cuotas', coefficient: 1.5361, color: 'yellow' },
+    { team: 'MP Point', name: 'Point - 2 Cuotas',  coefficient: 1.0918, color: 'yellow' },
+    { team: 'MP Point', name: 'Point - 3 Cuotas',  coefficient: 1.1079, color: 'yellow' },
+    { team: 'MP Point', name: 'Point - 6 Cuotas',  coefficient: 1.1824, color: 'yellow' },
+    { team: 'MP Point', name: 'Point - 9 Cuotas',  coefficient: 1.2373, color: 'yellow' },
+    { team: 'MP Point', name: 'Point - 12 Cuotas', coefficient: 1.3099, color: 'yellow' },
+    { team: 'MP Point', name: 'Point - 18 Cuotas', coefficient: 1.5803, color: 'yellow' },
 
     /* --- FISERV --- */
     { team: 'Fiserv', name: 'Visa/Master - 2 Cuotas',  coefficient: 1.1049, color: 'orange' },
@@ -45,5 +45,5 @@ const DEFAULT_PLANS = [
     { team: 'Fiserv', name: 'Naranja - 15 Cuotas',    coefficient: 1.3320, color: 'orange' }
 ];
 
-const PLANES_VERSION    = 'ryr_plans_v12';
-const PLANES_UPDATED    = 'Noviembre 2026';
+const PLANES_VERSION    = 'ryr_plans_v13';
+const PLANES_UPDATED    = 'Diciembre 2026';

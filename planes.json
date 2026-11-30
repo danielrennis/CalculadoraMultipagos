@@ -1,6 +1,6 @@
 {
-  "version": "ryr_plans_v12",
-  "updated": "Noviembre 2026",
+  "version": "ryr_plans_v13",
+  "updated": "Diciembre 2026",
   "plans": [
     {
       "team": "Unicobros",
@@ -65,37 +65,37 @@
     {
       "team": "MP Point",
       "name": "Point - 2 Cuotas",
-      "coefficient": 1.1296,
+      "coefficient": 1.0918,
       "color": "yellow"
     },
     {
       "team": "MP Point",
       "name": "Point - 3 Cuotas",
-      "coefficient": 1.1508,
+      "coefficient": 1.1079,
       "color": "yellow"
     },
     {
       "team": "MP Point",
       "name": "Point - 6 Cuotas",
-      "coefficient": 1.2519,
+      "coefficient": 1.1824,
       "color": "yellow"
     },
     {
       "team": "MP Point",
       "name": "Point - 9 Cuotas",
-      "coefficient": 1.3545,
+      "coefficient": 1.2373,
       "color": "yellow"
     },
     {
       "team": "MP Point",
       "name": "Point - 12 Cuotas",
-      "coefficient": 1.4547,
+      "coefficient": 1.3099,
       "color": "yellow"
     },
     {
       "team": "MP Point",
       "name": "Point - 18 Cuotas",
-      "coefficient": 1.5361,
+      "coefficient": 1.5803,
       "color": "yellow"
     },
     {
