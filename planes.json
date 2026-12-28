@@ -1,5 +1,5 @@
 {
-  "version": "ryr_plans_v14",
+  "version": "ryr_plans_v15",
   "updated": "Diciembre 2026",
   "plans": [
     {
@@ -60,6 +60,18 @@
       "team": "Unicobros",
       "name": "Naranja - Plan Z",
       "coefficient": 1.1755,
+      "color": "purple"
+    },
+    {
+      "team": "Unicobros",
+      "name": "Tuya - 6 Cuotas Promo (hasta 31/12)",
+      "coefficient": 1.1111,
+      "color": "purple"
+    },
+    {
+      "team": "Unicobros",
+      "name": "Tuya - 12 Cuotas Promo (hasta 31/12)",
+      "coefficient": 1.1905,
       "color": "purple"
     },
     {
