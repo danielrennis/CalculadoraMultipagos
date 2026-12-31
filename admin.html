@@ -124,6 +124,13 @@
 
             <form @submit.prevent="login" class="space-y-4">
                 <div>
+                    <label class="block text-[10px] font-black uppercase tracking-widest text-slate-500 mb-2">Usuario</label>
+                    <select v-model="userInput" class="w-full px-4 py-3 glass-input rounded-2xl text-sm font-bold text-slate-800 cursor-pointer">
+                        <option value="daniel">Daniel</option>
+                        <option value="alberto">Alberto</option>
+                    </select>
+                </div>
+                <div>
                     <label class="block text-[10px] font-black uppercase tracking-widest text-slate-500 mb-2">Contraseña de acceso</label>
                     <div class="relative">
                         <input id="admin-pass"
@@ -168,6 +175,9 @@
                     </h1>
                     <span class="text-[10px] font-black font-mono uppercase tracking-wider bg-red-50 text-ryr border border-red-100 px-2.5 py-1 rounded-full">
                         {{ currentVersion }} → {{ nextVersion }}
+                    </span>
+                    <span class="text-[10px] font-black uppercase tracking-wider bg-slate-900 text-white px-2.5 py-1 rounded-full">
+                        <i class="fa-solid fa-user-shield mr-1"></i> {{ activeUserLabel }}
                     </span>
                 </div>
                 <p class="text-xs text-slate-500 font-medium mt-2">
@@ -393,72 +403,103 @@
                             </div>
                         </div>
 
-                        <!-- ROW 2: COST BREAKDOWN + VIGENCIA + SIMULADOR -->
-                        <div class="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
-                            <!-- Tasa / Costo Financiero -->
-                            <div class="md:col-span-2">
-                                <label class="block text-[9px] font-black uppercase tracking-wider text-slate-500 mb-1">
-                                    Tasa / Costo fin. (%)
-                                </label>
-                                <div class="relative">
-                                    <input type="number" v-model.number="item.plan.ratePercent"
-                                           @input="recalcFromBreakdown(item.plan)"
-                                           step="0.01" min="0" max="99"
-                                           class="w-full pr-6 pl-3 py-2 glass-input rounded-xl text-sm font-bold font-mono text-slate-800"
-                                           placeholder="0.00">
-                                    <span class="absolute right-2.5 top-1/2 -translate-y-1/2 text-[10px] font-bold text-slate-400">%</span>
-                                </div>
-                            </div>
-
+                        <!-- ROW 2: COST BREAKDOWN (TODOS LOS CONCEPTOS) -->
+                        <div class="grid grid-cols-2 md:grid-cols-12 gap-3 items-end">
                             <!-- Arancel Terminal -->
                             <div class="md:col-span-2">
                                 <label class="block text-[9px] font-black uppercase tracking-wider text-slate-500 mb-1">
-                                    Arancel terminal (%)
+                                    Arancel (%)
                                 </label>
                                 <div class="relative">
                                     <input type="number" v-model.number="item.plan.feePercent"
                                            @input="recalcFromBreakdown(item.plan)"
                                            step="0.01" min="0" max="99"
-                                           class="w-full pr-6 pl-3 py-2 glass-input rounded-xl text-sm font-bold font-mono text-slate-800"
+                                           class="w-full pr-6 pl-2.5 py-2 glass-input rounded-xl text-sm font-bold font-mono text-slate-800"
                                            placeholder="0.00">
                                     <span class="absolute right-2.5 top-1/2 -translate-y-1/2 text-[10px] font-bold text-slate-400">%</span>
                                 </div>
                             </div>
 
-                            <!-- IVA opcional -->
+                            <!-- Tasa / Costo Financiero -->
                             <div class="md:col-span-2">
-                                <label class="block text-[9px] font-black uppercase tracking-wider text-slate-500 mb-1">IVA sobre costo</label>
-                                <label class="flex items-center gap-2 px-3 py-2 rounded-xl border cursor-pointer select-none transition"
-                                       :class="item.plan.applyIva ? 'bg-blue-50 border-blue-200 text-blue-700' : 'bg-white/70 border-slate-200 text-slate-500'">
-                                    <input type="checkbox" v-model="item.plan.applyIva" @change="recalcFromBreakdown(item.plan)" class="rounded text-blue-600 focus:ring-blue-500">
-                                    <span class="text-xs font-bold">+21% IVA</span>
+                                <label class="block text-[9px] font-black uppercase tracking-wider text-slate-500 mb-1">
+                                    Costo fin. / Tasa (%)
                                 </label>
+                                <div class="relative">
+                                    <input type="number" v-model.number="item.plan.ratePercent"
+                                           @input="recalcFromBreakdown(item.plan)"
+                                           step="0.01" min="0" max="99"
+                                           class="w-full pr-6 pl-2.5 py-2 glass-input rounded-xl text-sm font-bold font-mono text-slate-800"
+                                           placeholder="0.00">
+                                    <span class="absolute right-2.5 top-1/2 -translate-y-1/2 text-[10px] font-bold text-slate-400">%</span>
+                                </div>
+                            </div>
+
+                            <!-- Otros / Retenciones -->
+                            <div class="md:col-span-2">
+                                <label class="block text-[9px] font-black uppercase tracking-wider text-slate-500 mb-1">
+                                    Otros / Ret. (%)
+                                </label>
+                                <div class="relative">
+                                    <input type="number" v-model.number="item.plan.otherFeePercent"
+                                           @input="recalcFromBreakdown(item.plan)"
+                                           step="0.01" min="0" max="99"
+                                           class="w-full pr-6 pl-2.5 py-2 glass-input rounded-xl text-sm font-bold font-mono text-slate-800"
+                                           placeholder="0.00">
+                                    <span class="absolute right-2.5 top-1/2 -translate-y-1/2 text-[10px] font-bold text-slate-400">%</span>
+                                </div>
+                            </div>
+
+                            <!-- IVA (21%) selector -->
+                            <div class="md:col-span-2">
+                                <label class="block text-[9px] font-black uppercase tracking-wider text-slate-500 mb-1">IVA (21%)</label>
+                                <select v-model="item.plan.ivaMode" @change="recalcFromBreakdown(item.plan)"
+                                        class="w-full px-2 py-2 glass-input rounded-xl text-xs font-bold text-slate-700 cursor-pointer"
+                                        :class="item.plan.ivaMode !== 'none' ? 'border-blue-300 bg-blue-50/70 text-blue-800' : ''">
+                                    <option value="none">Sin IVA</option>
+                                    <option value="fee">+IVA arancel</option>
+                                    <option value="rate">+IVA costo fin.</option>
+                                    <option value="all">+IVA todo</option>
+                                </select>
                             </div>
 
                             <!-- Vigencia desde -->
                             <div class="md:col-span-2">
                                 <label class="block text-[9px] font-black uppercase tracking-wider text-slate-500 mb-1">Vigencia desde</label>
                                 <input type="date" v-model="item.plan.validFrom"
-                                       class="w-full px-2.5 py-2 glass-input rounded-xl text-xs font-semibold text-slate-700">
+                                       class="w-full px-2 py-2 glass-input rounded-xl text-xs font-semibold text-slate-700">
                             </div>
 
                             <!-- Vigencia hasta -->
                             <div class="md:col-span-2">
                                 <label class="block text-[9px] font-black uppercase tracking-wider text-slate-500 mb-1">Vigencia hasta</label>
                                 <input type="date" v-model="item.plan.validTo"
-                                       class="w-full px-2.5 py-2 glass-input rounded-xl text-xs font-semibold text-slate-700">
+                                       class="w-full px-2 py-2 glass-input rounded-xl text-xs font-semibold text-slate-700">
                             </div>
+                        </div>
 
-                            <!-- Coeficiente manual / directo -->
-                            <div class="md:col-span-2">
-                                <label class="block text-[9px] font-black uppercase tracking-wider text-slate-500 mb-1">
-                                    Coef. directo (opc.)
-                                </label>
+                        <!-- DESGLOSE TOTAL DE CONCEPTOS -->
+                        <div class="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] font-mono bg-slate-50/80 border border-slate-200/70 rounded-xl px-3 py-1.5 text-slate-600">
+                            <span>Arancel: <strong>{{ formatNum(item.plan.feePercent) }}%</strong></span>
+                            <span class="text-slate-300">+</span>
+                            <span>Costo fin.: <strong>{{ formatNum(item.plan.ratePercent) }}%</strong></span>
+                            <template v-if="Number(item.plan.otherFeePercent) > 0">
+                                <span class="text-slate-300">+</span>
+                                <span>Otros: <strong>{{ formatNum(item.plan.otherFeePercent) }}%</strong></span>
+                            </template>
+                            <template v-if="costBreakdown(item.plan).iva > 0">
+                                <span class="text-slate-300">+</span>
+                                <span class="text-blue-700">IVA 21%: <strong>{{ formatNum(costBreakdown(item.plan).iva) }}%</strong></span>
+                            </template>
+                            <span class="text-slate-300">=</span>
+                            <span class="font-black text-slate-900">Total desc.: {{ formatNum(costBreakdown(item.plan).total) }}%</span>
+                            <span class="ml-auto flex items-center gap-2">
+                                <span class="text-[10px] font-sans font-bold text-slate-400">Coef. directo:</span>
                                 <input type="number" v-model.number="item.plan.coefficient"
                                        @input="recalcFromCoefficient(item.plan)"
                                        step="0.0001" min="1" max="5"
-                                       class="w-full px-3 py-2 glass-input rounded-xl text-xs font-bold font-mono text-slate-700">
-                            </div>
+                                       class="w-20 px-2 py-0.5 glass-input rounded-lg text-xs font-bold font-mono text-slate-800 text-right">
+                            </span>
                         </div>
 
                         <!-- ROW 3: LISTAS ASOCIADAS + NOTAS + SIMULADOR -->
@@ -466,7 +507,7 @@
                             <!-- Listas asociadas -->
                             <div class="lg:col-span-5">
                                 <label class="block text-[9px] font-black uppercase tracking-wider text-slate-400 mb-1.5">
-                                    <i class="fa-solid fa-tags mr-1"></i> Listas asociadas
+                                    <i class="fa-solid fa-tags mr-1"></i> Listas de precios asociadas (una o varias)
                                 </label>
                                 <div class="flex flex-wrap items-center gap-1.5">
                                     <span v-for="(lst, li) in item.plan.lists" :key="lst+li"
@@ -593,19 +634,27 @@
                     </div>
                 </div>
 
-                <div class="grid grid-cols-3 gap-3">
-                    <div>
-                        <label class="block text-[10px] font-black uppercase tracking-wider text-slate-500 mb-1">Tasa fin. (%)</label>
-                        <input type="number" v-model.number="newPlanForm.ratePercent" step="0.01" min="0" max="99" class="w-full px-3 py-2.5 glass-input rounded-xl text-sm font-bold font-mono">
-                    </div>
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
                     <div>
                         <label class="block text-[10px] font-black uppercase tracking-wider text-slate-500 mb-1">Arancel (%)</label>
                         <input type="number" v-model.number="newPlanForm.feePercent" step="0.01" min="0" max="99" class="w-full px-3 py-2.5 glass-input rounded-xl text-sm font-bold font-mono">
                     </div>
-                    <div class="flex flex-col justify-end">
-                        <label class="flex items-center gap-2 px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 cursor-pointer text-xs font-bold">
-                            <input type="checkbox" v-model="newPlanForm.applyIva" class="rounded text-blue-600"> +21% IVA
-                        </label>
+                    <div>
+                        <label class="block text-[10px] font-black uppercase tracking-wider text-slate-500 mb-1">Costo fin. (%)</label>
+                        <input type="number" v-model.number="newPlanForm.ratePercent" step="0.01" min="0" max="99" class="w-full px-3 py-2.5 glass-input rounded-xl text-sm font-bold font-mono">
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-black uppercase tracking-wider text-slate-500 mb-1">Otros / Ret. (%)</label>
+                        <input type="number" v-model.number="newPlanForm.otherFeePercent" step="0.01" min="0" max="99" class="w-full px-3 py-2.5 glass-input rounded-xl text-sm font-bold font-mono">
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-black uppercase tracking-wider text-slate-500 mb-1">IVA (21%)</label>
+                        <select v-model="newPlanForm.ivaMode" class="w-full px-2 py-2.5 glass-input rounded-xl text-xs font-bold">
+                            <option value="none">Sin IVA</option>
+                            <option value="fee">+IVA arancel</option>
+                            <option value="rate">+IVA costo fin.</option>
+                            <option value="all">+IVA todo</option>
+                        </select>
                     </div>
                 </div>
 
@@ -759,10 +808,14 @@
 <script>
 const { createApp } = Vue;
 
-const ADMIN_PASS   = 'Da89c261';
+const ADMIN_USERS  = {
+    daniel:  { label: 'Daniel',  pass: 'Da89c261' },
+    alberto: { label: 'Alberto', pass: '' } // Configurar contraseña de Alberto cuando Daniel la indique
+};
 const SESSION_KEY  = 'ryr_admin_auth_ok';
+const SESSION_USER = 'ryr_admin_user';
 const GH_CFG_KEY   = 'ryr_admin_github_cfg';
-const LIST_SUGGS   = ['Contado', 'Lista 1', 'Lista 2', 'Local', 'Web', 'Promo'];
+const LIST_SUGGS   = ['Contado', 'Lista 1', 'Lista 2', 'Lista 3', 'Web', 'Local', 'Mayorista', 'Promo'];
 const TEAM_COLORS  = {
     'Unicobros': 'purple',
     'MP Point':  'yellow',
@@ -773,6 +826,8 @@ createApp({
     data() {
         return {
             authenticated: sessionStorage.getItem(SESSION_KEY) === '1',
+            activeUser: sessionStorage.getItem(SESSION_USER) || 'daniel',
+            userInput: 'daniel',
             passwordInput: '',
             showPassword: false,
             loginError: false,
@@ -822,6 +877,10 @@ createApp({
         }
     },
     computed: {
+        activeUserLabel() {
+            const u = ADMIN_USERS[this.activeUser];
+            return u ? u.label : 'Admin';
+        },
         hasGithubToken() {
             return !!(this.ghConfig && this.ghConfig.token && this.ghConfig.token.trim().length > 10);
         },
@@ -927,10 +986,18 @@ createApp({
     methods: {
         /* -------- Auth -------- */
         login() {
-            if (this.passwordInput === ADMIN_PASS) {
+            const u = ADMIN_USERS[this.userInput];
+            if (!u || !u.pass) {
+                this.loginError = true;
+                this.showToast('El usuario seleccionado todavía no tiene contraseña configurada.', 'error');
+                return;
+            }
+            if (this.passwordInput === u.pass) {
                 this.loginError = false;
                 this.authenticated = true;
+                this.activeUser = this.userInput;
                 sessionStorage.setItem(SESSION_KEY, '1');
+                sessionStorage.setItem(SESSION_USER, this.activeUser);
                 this.passwordInput = '';
                 this.loadInitialData();
             } else {
@@ -940,6 +1007,7 @@ createApp({
         },
         logout() {
             sessionStorage.removeItem(SESSION_KEY);
+            sessionStorage.removeItem(SESSION_USER);
             this.authenticated = false;
         },
 
@@ -974,9 +1042,11 @@ createApp({
         normalizePlan(p, origId) {
             const coeff = parseFloat(p.coefficient) || 1;
             const impliedCost = coeff <= 1 ? 0 : parseFloat(((1 - 1 / coeff) * 100).toFixed(2));
-            const hasBreakdown = p.ratePercent !== undefined || p.feePercent !== undefined;
-            const ratePercent = hasBreakdown ? (parseFloat(p.ratePercent) || 0) : impliedCost;
-            const feePercent  = hasBreakdown ? (parseFloat(p.feePercent) || 0) : 0;
+            const hasBreakdown = p.ratePercent !== undefined || p.feePercent !== undefined || p.otherFeePercent !== undefined;
+            const ratePercent     = hasBreakdown ? (parseFloat(p.ratePercent) || 0) : impliedCost;
+            const feePercent      = hasBreakdown ? (parseFloat(p.feePercent) || 0) : 0;
+            const otherFeePercent = hasBreakdown ? (parseFloat(p.otherFeePercent) || 0) : 0;
+            const ivaMode         = p.ivaMode || (p.applyIva ? 'all' : 'none');
 
             return {
                 _uid: this.uidCounter++,
@@ -988,7 +1058,8 @@ createApp({
                 color: p.color || TEAM_COLORS[p.team] || 'purple',
                 ratePercent,
                 feePercent,
-                applyIva: !!p.applyIva,
+                otherFeePercent,
+                ivaMode,
                 validFrom: p.validFrom || '',
                 validTo: p.validTo || '',
                 lists: Array.isArray(p.lists) ? [...p.lists] : [],
@@ -1004,10 +1075,13 @@ createApp({
             };
             const r = parseFloat(p.ratePercent) || 0;
             const f = parseFloat(p.feePercent) || 0;
-            if (r > 0 || f > 0 || p.applyIva) {
+            const o = parseFloat(p.otherFeePercent) || 0;
+            const mode = p.ivaMode || 'none';
+            if (r > 0 || f > 0 || o > 0 || mode !== 'none') {
                 obj.ratePercent = parseFloat(r.toFixed(2));
                 obj.feePercent  = parseFloat(f.toFixed(2));
-                if (p.applyIva) obj.applyIva = true;
+                if (o > 0) obj.otherFeePercent = parseFloat(o.toFixed(2));
+                if (mode !== 'none') obj.ivaMode = mode;
             }
             if (p.validFrom) obj.validFrom = p.validFrom;
             if (p.validTo)   obj.validTo   = p.validTo;
@@ -1017,10 +1091,21 @@ createApp({
         },
 
         /* -------- Cálculos -------- */
+        costBreakdown(p) {
+            const fee   = parseFloat(p.feePercent) || 0;
+            const rate  = parseFloat(p.ratePercent) || 0;
+            const other = parseFloat(p.otherFeePercent) || 0;
+            const subtotal = fee + rate + other;
+            const mode = p.ivaMode || (p.applyIva ? 'all' : 'none');
+            let iva = 0;
+            if (mode === 'fee')  iva = fee * 0.21;
+            if (mode === 'rate') iva = rate * 0.21;
+            if (mode === 'all')  iva = subtotal * 0.21;
+            const total = Math.min(Math.max(subtotal + iva, 0), 99.99);
+            return { fee, rate, other, subtotal, iva, total };
+        },
         calcTotalCost(p) {
-            const base = (parseFloat(p.ratePercent) || 0) + (parseFloat(p.feePercent) || 0);
-            const total = p.applyIva ? base * 1.21 : base;
-            return Math.min(Math.max(total, 0), 99.99);
+            return this.costBreakdown(p).total;
         },
         calcCoeff(totalCostPct) {
             if (!totalCostPct || totalCostPct <= 0) return 1.0000;
@@ -1028,7 +1113,7 @@ createApp({
             return parseFloat((1 / (1 - totalCostPct / 100)).toFixed(4));
         },
         totalCostPercent(p) {
-            return this.calcTotalCost(p);
+            return this.costBreakdown(p).total;
         },
         recalcFromBreakdown(p) {
             const total = this.calcTotalCost(p);
@@ -1038,9 +1123,20 @@ createApp({
             const c = parseFloat(p.coefficient);
             if (isNaN(c) || c < 1) return;
             const implied = c === 1 ? 0 : (1 - 1 / c) * 100;
-            const base = p.applyIva ? implied / 1.21 : implied;
             const fee = parseFloat(p.feePercent) || 0;
-            p.ratePercent = parseFloat(Math.max(base - fee, 0).toFixed(2));
+            const other = parseFloat(p.otherFeePercent) || 0;
+            const mode = p.ivaMode || 'none';
+            let rate = 0;
+            if (mode === 'all') {
+                rate = (implied / 1.21) - fee - other;
+            } else if (mode === 'fee') {
+                rate = implied - (fee * 1.21) - other;
+            } else if (mode === 'rate') {
+                rate = (implied - fee - other) / 1.21;
+            } else {
+                rate = implied - fee - other;
+            }
+            p.ratePercent = parseFloat(Math.max(rate, 0).toFixed(2));
         },
         surchargePercent(p) {
             return ((Number(p.coefficient || 1) - 1) * 100).toFixed(2);
@@ -1134,7 +1230,8 @@ createApp({
                 name: '',
                 ratePercent: 0,
                 feePercent: 0,
-                applyIva: false,
+                otherFeePercent: 0,
+                ivaMode: 'none',
                 validFrom: '',
                 validTo: '',
                 listsText: '',
@@ -1164,7 +1261,8 @@ createApp({
                 color: TEAM_COLORS[this.newPlanForm.team],
                 ratePercent: this.newPlanForm.ratePercent,
                 feePercent: this.newPlanForm.feePercent,
-                applyIva: this.newPlanForm.applyIva,
+                otherFeePercent: this.newPlanForm.otherFeePercent,
+                ivaMode: this.newPlanForm.ivaMode,
                 validFrom: this.newPlanForm.validFrom,
                 validTo: this.newPlanForm.validTo,
                 lists,
@@ -1252,7 +1350,8 @@ createApp({
                     ];
                     if (p.ratePercent !== undefined) props.push(`ratePercent: ${p.ratePercent}`);
                     if (p.feePercent  !== undefined) props.push(`feePercent: ${p.feePercent}`);
-                    if (p.applyIva)    props.push(`applyIva: true`);
+                    if (p.otherFeePercent !== undefined) props.push(`otherFeePercent: ${p.otherFeePercent}`);
+                    if (p.ivaMode && p.ivaMode !== 'none') props.push(`ivaMode: '${p.ivaMode}'`);
                     if (p.validFrom)   props.push(`validFrom: '${p.validFrom}'`);
                     if (p.validTo)     props.push(`validTo: '${p.validTo}'`);
                     if (p.lists && p.lists.length) props.push(`lists: ${JSON.stringify(p.lists)}`);
@@ -1395,7 +1494,7 @@ createApp({
             }
         },
         openDiffModal() {
-            this.commitMessage = `feat: actualizar planes y aranceles (${this.nextVersion} - ${this.updatedLabel})`;
+            this.commitMessage = `feat: actualizar planes y aranceles (${this.nextVersion} - ${this.updatedLabel}) por ${this.activeUserLabel}`;
             this.showDiffModal = true;
         },
         async publishToGithub() {

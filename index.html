@@ -208,9 +208,16 @@
                     </h2>
                     <p class="text-xs text-slate-500 mt-1 uppercase tracking-widest font-medium">Ajuste de márgenes operativos por terminal</p>
                 </div>
-                <button @click="closeConfig" class="w-10 h-10 rounded-xl glass-button-secondary flex items-center justify-center hover:text-red-600 transition shrink-0 cursor-pointer">
-                    <i class="fa-solid fa-xmark"></i>
-                </button>
+                <div class="flex items-center gap-2 shrink-0">
+                    <a href="admin.html"
+                       class="px-3.5 py-2.5 rounded-xl glass-button-secondary text-xs font-black uppercase tracking-wider text-ryr hover:bg-red-50 transition flex items-center gap-2 cursor-pointer"
+                       title="Abrir panel completo de aranceles, vigencias y listas">
+                        <i class="fa-solid fa-table-list"></i> Panel Completo
+                    </a>
+                    <button @click="closeConfig" class="w-10 h-10 rounded-xl glass-button-secondary flex items-center justify-center hover:text-red-600 transition shrink-0 cursor-pointer">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
             </div>
 
             <div class="overflow-y-auto flex-1 p-6 space-y-8 bg-white/10">
