@@ -1,0 +1,1507 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Panel de Aranceles — Sistema Multipagos RyR</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms"></script>
+<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet"/>
+<script src="https://unpkg.com/vue@3.3.4/dist/vue.global.prod.js"></script>
+<style>
+    @import url('https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;600;700;900&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap');
+
+    [v-cloak] { display: none; }
+
+    input[type=number]::-webkit-inner-spin-button,
+    input[type=number]::-webkit-outer-spin-button {
+        -webkit-appearance: none;
+        margin: 0;
+    }
+
+    body {
+        background: radial-gradient(circle at top left, #fee2e2 0%, #f7f9fb 40%, #ffffff 100%);
+        min-height: 100vh;
+        font-family: 'Inter', sans-serif;
+    }
+
+    h1, h2, h3, .font-headline { font-family: 'Hanken Grotesk', sans-serif; }
+    .font-mono { font-family: 'JetBrains Mono', monospace; }
+
+    .text-ryr { color: #dc2626; }
+    .bg-ryr { background-color: #dc2626; }
+    .border-l-ryr { border-left-color: #dc2626; }
+
+    .glass-panel {
+        background: rgba(255, 255, 255, 0.72);
+        backdrop-filter: blur(20px);
+        -webkit-backdrop-filter: blur(20px);
+        border: 1px solid rgba(255, 255, 255, 0.7);
+        box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.08),
+                    0 2px 8px 0 rgba(0, 0, 0, 0.04);
+    }
+
+    .glass-input {
+        background: rgba(255, 255, 255, 0.85);
+        border: 1px solid rgba(203, 213, 225, 0.8);
+        transition: all 0.2s ease;
+    }
+    .glass-input:focus {
+        background: #ffffff;
+        border-color: #dc2626;
+        box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.12);
+        outline: none;
+    }
+
+    .btn-primary {
+        background: linear-gradient(135deg, #dc2626 0%, #b91c1c 100%);
+        color: white;
+        box-shadow: 0 4px 14px rgba(220, 38, 38, 0.28);
+        transition: all 0.2s ease;
+    }
+    .btn-primary:hover:not(:disabled) {
+        transform: translateY(-1px);
+        box-shadow: 0 6px 20px rgba(220, 38, 38, 0.36);
+    }
+    .btn-primary:disabled {
+        opacity: 0.45;
+        cursor: not-allowed;
+    }
+
+    .btn-secondary {
+        background: rgba(255, 255, 255, 0.85);
+        border: 1px solid rgba(203, 213, 225, 0.9);
+        color: #334155;
+        transition: all 0.2s ease;
+    }
+    .btn-secondary:hover:not(:disabled) {
+        background: #ffffff;
+        border-color: #94a3b8;
+        transform: translateY(-1px);
+    }
+
+    .plan-card {
+        transition: all 0.2s ease;
+    }
+    .plan-card:hover {
+        box-shadow: 0 10px 26px rgba(15, 23, 42, 0.08);
+    }
+    .plan-card.modified {
+        box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.5), 0 8px 20px rgba(245, 158, 11, 0.12);
+    }
+
+    .modal-enter { animation: modalIn 0.25s cubic-bezier(0.34, 1.56, 0.64, 1); }
+    @keyframes modalIn {
+        from { opacity: 0; transform: scale(0.95); }
+        to   { opacity: 1; transform: scale(1); }
+    }
+
+    .toast-enter { animation: toastIn 0.25s ease-out; }
+    @keyframes toastIn {
+        from { opacity: 0; transform: translateY(16px); }
+        to   { opacity: 1; transform: translateY(0); }
+    }
+
+    ::-webkit-scrollbar { width: 7px; height: 7px; }
+    ::-webkit-scrollbar-track { background: rgba(0, 0, 0, 0.03); }
+    ::-webkit-scrollbar-thumb { background: rgba(100, 116, 139, 0.3); border-radius: 10px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(100, 116, 139, 0.5); }
+</style>
+</head>
+<body class="text-slate-800">
+
+<div id="app" v-cloak class="min-h-screen">
+
+    <!-- ==================== LOGIN SCREEN ==================== -->
+    <div v-if="!authenticated" class="min-h-screen flex items-center justify-center p-4">
+        <div class="glass-panel rounded-3xl p-8 md:p-10 w-full max-w-md modal-enter border-t-4 border-t-ryr">
+            <div class="text-center mb-8">
+                <div class="w-16 h-16 rounded-2xl bg-red-50 text-ryr flex items-center justify-center mx-auto mb-5 border border-red-100 shadow-sm">
+                    <i class="fa-solid fa-shield-halved text-2xl"></i>
+                </div>
+                <h1 class="text-2xl font-black text-slate-900 uppercase tracking-tight font-headline">Panel de Aranceles</h1>
+                <p class="text-xs font-bold text-ryr uppercase tracking-[0.2em] mt-1">RyR Computación — Solo Administrador</p>
+            </div>
+
+            <form @submit.prevent="login" class="space-y-4">
+                <div>
+                    <label class="block text-[10px] font-black uppercase tracking-widest text-slate-500 mb-2">Contraseña de acceso</label>
+                    <div class="relative">
+                        <input id="admin-pass"
+                               :type="showPassword ? 'text' : 'password'"
+                               v-model="passwordInput"
+                               autocomplete="current-password"
+                               class="w-full px-5 py-4 glass-input rounded-2xl text-center text-xl font-bold tracking-[0.35em]"
+                               placeholder="••••••••">
+                        <button type="button" @click="showPassword = !showPassword"
+                                class="absolute right-4 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 cursor-pointer">
+                            <i class="fa-solid" :class="showPassword ? 'fa-eye-slash' : 'fa-eye'"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <p v-if="loginError" class="text-red-600 text-xs font-bold text-center bg-red-50 border border-red-100 rounded-xl py-2 px-3">
+                    <i class="fa-solid fa-circle-exclamation mr-1"></i> Contraseña incorrecta. Intentá nuevamente.
+                </p>
+
+                <button type="submit" class="w-full py-4 rounded-2xl btn-primary font-black text-xs uppercase tracking-[0.2em] cursor-pointer">
+                    <i class="fa-solid fa-right-to-bracket mr-2"></i> Ingresar al Panel
+                </button>
+            </form>
+
+            <div class="mt-6 text-center">
+                <a href="index.html" class="text-xs font-semibold text-slate-400 hover:text-slate-700 transition">
+                    <i class="fa-solid fa-arrow-left mr-1"></i> Volver a la Calculadora
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== ADMIN PANEL ==================== -->
+    <div v-else class="max-w-7xl mx-auto p-4 md:p-8 pb-36">
+
+        <!-- HEADER -->
+        <header class="glass-panel rounded-3xl p-5 md:p-6 border-l-[6px] border-l-ryr mb-6 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+            <div>
+                <div class="flex items-center gap-3 flex-wrap">
+                    <h1 class="text-2xl md:text-3xl font-black text-slate-900 uppercase tracking-tight leading-none font-headline">
+                        Administrador de Planes
+                    </h1>
+                    <span class="text-[10px] font-black font-mono uppercase tracking-wider bg-red-50 text-ryr border border-red-100 px-2.5 py-1 rounded-full">
+                        {{ currentVersion }} → {{ nextVersion }}
+                    </span>
+                </div>
+                <p class="text-xs text-slate-500 font-medium mt-2">
+                    Editá tasas, aranceles, IVA opcional, fechas de vigencia y listas asociadas. Los cambios se publican directo en GitHub y Netlify.
+                </p>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2">
+                <a href="index.html" target="_blank" class="btn-secondary px-4 py-2.5 rounded-xl text-xs font-bold flex items-center gap-2">
+                    <i class="fa-solid fa-calculator text-slate-400"></i> Calculadora
+                </a>
+                <a href="aranceles.html" target="_blank" class="btn-secondary px-4 py-2.5 rounded-xl text-xs font-bold flex items-center gap-2">
+                    <i class="fa-solid fa-file-invoice-dollar text-slate-400"></i> Listado
+                </a>
+                <button @click="openGithubModal"
+                        class="px-4 py-2.5 rounded-xl text-xs font-bold flex items-center gap-2 cursor-pointer border transition"
+                        :class="hasGithubToken ? 'bg-emerald-50 border-emerald-200 text-emerald-700 hover:bg-emerald-100' : 'bg-amber-50 border-amber-200 text-amber-700 hover:bg-amber-100'">
+                    <i class="fa-brands fa-github text-sm"></i>
+                    {{ hasGithubToken ? 'GitHub conectado' : 'Conectar GitHub' }}
+                </button>
+                <button @click="logout" class="btn-secondary px-3 py-2.5 rounded-xl text-xs font-bold text-slate-500 hover:text-red-600 cursor-pointer" title="Cerrar sesión">
+                    <i class="fa-solid fa-right-from-bracket"></i>
+                </button>
+            </div>
+        </header>
+
+        <!-- KPIs & CONFIG GENERAL -->
+        <div class="grid grid-cols-2 lg:grid-cols-6 gap-4 mb-6">
+            <div class="glass-panel rounded-2xl p-4 col-span-2 lg:col-span-2">
+                <label class="block text-[10px] font-black uppercase tracking-widest text-slate-400 mb-1.5">Etiqueta de actualización (visible en app)</label>
+                <input type="text" v-model="updatedLabel"
+                       class="w-full px-3.5 py-2 glass-input rounded-xl text-sm font-bold text-slate-800"
+                       placeholder="Ej: Enero 2027">
+            </div>
+
+            <div class="glass-panel rounded-2xl p-4 col-span-2 lg:col-span-2">
+                <label class="block text-[10px] font-black uppercase tracking-widest text-slate-400 mb-1.5">
+                    Simulador rápido (Precio de contado)
+                </label>
+                <div class="relative">
+                    <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 font-bold text-sm">$</span>
+                    <input type="number" v-model.number="simAmount" min="0" step="1000"
+                           class="w-full pl-8 pr-3 py-2 glass-input rounded-xl text-sm font-black font-mono text-slate-800"
+                           placeholder="100000">
+                </div>
+            </div>
+
+            <div class="glass-panel rounded-2xl p-4 flex flex-col justify-center">
+                <span class="text-[10px] font-black uppercase tracking-widest text-slate-400">Planes totales</span>
+                <span class="text-2xl font-black text-slate-900 font-headline">{{ plans.length }}</span>
+                <span class="text-[10px] font-semibold text-emerald-600">{{ activeCount }} vigentes · {{ expiredCount }} venc.</span>
+            </div>
+
+            <div class="glass-panel rounded-2xl p-4 flex flex-col justify-center" :class="hasChanges ? 'border-amber-300 bg-amber-50/70' : ''">
+                <span class="text-[10px] font-black uppercase tracking-widest" :class="hasChanges ? 'text-amber-700' : 'text-slate-400'">Cambios</span>
+                <span class="text-2xl font-black font-headline" :class="hasChanges ? 'text-amber-700' : 'text-slate-400'">{{ changeSummary.total }}</span>
+                <span class="text-[10px] font-semibold" :class="hasChanges ? 'text-amber-700' : 'text-slate-400'">
+                    {{ hasChanges ? 'Sin publicar' : 'Todo al día' }}
+                </span>
+            </div>
+        </div>
+
+        <!-- TOOLBAR: FILTROS + NUEVO PLAN -->
+        <div class="glass-panel rounded-2xl p-4 mb-6 flex flex-col md:flex-row md:items-center gap-3 justify-between">
+            <div class="flex flex-wrap items-center gap-2">
+                <button v-for="t in teamFilters" :key="t.value"
+                        @click="selectedTeamFilter = t.value"
+                        class="px-3.5 py-2 rounded-xl text-xs font-bold transition cursor-pointer border"
+                        :class="selectedTeamFilter === t.value ? t.activeClass : 'bg-white/70 border-slate-200 text-slate-600 hover:bg-white'">
+                    {{ t.label }}
+                    <span class="ml-1 opacity-70 font-mono text-[10px]">{{ countByTeam(t.value) }}</span>
+                </button>
+
+                <select v-model="selectedStatusFilter" class="px-3 py-2 glass-input rounded-xl text-xs font-bold text-slate-600 cursor-pointer">
+                    <option value="all">Todas las vigencias</option>
+                    <option value="active">Solo vigentes / sin fecha</option>
+                    <option value="upcoming">Próximos</option>
+                    <option value="expired">Vencidos</option>
+                </select>
+
+                <div class="relative">
+                    <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+                    <input type="text" v-model="searchQuery"
+                           class="pl-8 pr-3 py-2 glass-input rounded-xl text-xs font-medium w-44 md:w-56"
+                           placeholder="Buscar plan o lista...">
+                </div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2">
+                <button @click="openNewPlanModal" class="btn-primary px-4 py-2.5 rounded-xl text-xs font-black uppercase tracking-wider cursor-pointer flex items-center gap-2">
+                    <i class="fa-solid fa-plus"></i> Nuevo Plan
+                </button>
+                <div class="relative">
+                    <button @click="showToolsMenu = !showToolsMenu" class="btn-secondary px-3.5 py-2.5 rounded-xl text-xs font-bold cursor-pointer flex items-center gap-1.5">
+                        <i class="fa-solid fa-ellipsis-vertical"></i> Más
+                    </button>
+                    <div v-if="showToolsMenu" @click="showToolsMenu = false"
+                         class="absolute right-0 mt-2 w-56 glass-panel rounded-2xl shadow-xl border border-slate-200 py-2 z-40">
+                        <button @click="downloadPlanesJs" class="w-full text-left px-4 py-2 text-xs font-semibold hover:bg-slate-50 flex items-center gap-2 cursor-pointer">
+                            <i class="fa-brands fa-js text-amber-500 w-4"></i> Descargar planes.js
+                        </button>
+                        <button @click="downloadPlanesJson" class="w-full text-left px-4 py-2 text-xs font-semibold hover:bg-slate-50 flex items-center gap-2 cursor-pointer">
+                            <i class="fa-solid fa-code text-blue-500 w-4"></i> Descargar planes.json
+                        </button>
+                        <button @click="copyPlanesJson" class="w-full text-left px-4 py-2 text-xs font-semibold hover:bg-slate-50 flex items-center gap-2 cursor-pointer">
+                            <i class="fa-solid fa-copy text-slate-500 w-4"></i> Copiar JSON
+                        </button>
+                        <label class="w-full text-left px-4 py-2 text-xs font-semibold hover:bg-slate-50 flex items-center gap-2 cursor-pointer">
+                            <i class="fa-solid fa-upload text-emerald-500 w-4"></i> Importar JSON backup
+                            <input type="file" accept=".json,application/json" class="hidden" @change="importBackupJson">
+                        </label>
+                        <div class="border-t border-slate-200 my-1"></div>
+                        <button @click="syncFromGithub" :disabled="!hasGithubToken || isSyncing"
+                                class="w-full text-left px-4 py-2 text-xs font-semibold hover:bg-slate-50 disabled:opacity-40 flex items-center gap-2 cursor-pointer">
+                            <i class="fa-solid fa-rotate text-indigo-500 w-4"></i> Recargar desde GitHub
+                        </button>
+                        <button @click="revertAllChanges" :disabled="!hasChanges"
+                                class="w-full text-left px-4 py-2 text-xs font-semibold text-red-600 hover:bg-red-50 disabled:opacity-40 flex items-center gap-2 cursor-pointer">
+                            <i class="fa-solid fa-rotate-left w-4"></i> Descartar cambios
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- LOADING STATE -->
+        <div v-if="isLoading" class="glass-panel rounded-3xl p-16 text-center">
+            <i class="fa-solid fa-spinner fa-spin text-3xl text-ryr mb-3"></i>
+            <p class="text-sm font-bold text-slate-600">Cargando planes y aranceles actuales...</p>
+        </div>
+
+        <!-- PLANS LIST GROUPED BY TEAM -->
+        <div v-else class="space-y-8">
+            <div v-for="team in visibleTeams" :key="team">
+                <div class="flex items-center justify-between mb-3 px-1">
+                    <div class="flex items-center gap-2.5">
+                        <span class="w-3 h-3 rounded-full" :class="teamStyle(team).dot"></span>
+                        <h2 class="text-sm font-black uppercase tracking-[0.2em] font-headline" :class="teamStyle(team).text">
+                            Terminal {{ team }}
+                        </h2>
+                        <span class="text-[11px] font-bold text-slate-400">({{ filteredPlansByTeam(team).length }})</span>
+                    </div>
+                    <button @click="openNewPlanModal(team)"
+                            class="text-[11px] font-bold px-3 py-1.5 rounded-lg border cursor-pointer transition bg-white/80 hover:bg-white"
+                            :class="teamStyle(team).border + ' ' + teamStyle(team).text">
+                        <i class="fa-solid fa-plus mr-1"></i> Agregar en {{ team }}
+                    </button>
+                </div>
+
+                <div class="space-y-3">
+                    <div v-for="item in filteredPlansByTeam(team)" :key="item.plan._uid"
+                         class="glass-panel plan-card rounded-2xl p-4 md:p-5 border-l-[6px]"
+                         :class="[teamStyle(team).borderL, isPlanModified(item.plan) ? 'modified' : '']">
+
+                        <!-- ROW 1: NAME + STATUS + ACTIONS -->
+                        <div class="flex flex-col lg:flex-row lg:items-center gap-3 mb-4">
+                            <div class="flex-1 min-w-0">
+                                <div class="flex items-center gap-2 mb-1 flex-wrap">
+                                    <select v-model="item.plan.team" @change="onTeamChange(item.plan)"
+                                            class="px-2 py-0.5 rounded-lg text-[10px] font-black uppercase tracking-wider border cursor-pointer"
+                                            :class="teamStyle(item.plan.team).badge">
+                                        <option value="Unicobros">Unicobros</option>
+                                        <option value="MP Point">MP Point</option>
+                                        <option value="Fiserv">Fiserv</option>
+                                    </select>
+
+                                    <span class="text-[10px] font-bold px-2 py-0.5 rounded-full border"
+                                          :class="validityStatus(item.plan).badgeClass">
+                                        <i class="fa-solid mr-1" :class="validityStatus(item.plan).icon"></i>
+                                        {{ validityStatus(item.plan).label }}
+                                    </span>
+
+                                    <span v-if="installmentsCount(item.plan) > 1"
+                                          class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-600">
+                                        {{ installmentsCount(item.plan) }} cuotas
+                                    </span>
+
+                                    <span v-if="isPlanModified(item.plan)"
+                                          class="text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 border border-amber-200">
+                                        Modificado
+                                    </span>
+                                </div>
+
+                                <input type="text" v-model="item.plan.name"
+                                       class="w-full px-3 py-2 glass-input rounded-xl text-sm md:text-base font-bold text-slate-900"
+                                       placeholder="Nombre del plan (ej: Tuya - 6 Cuotas Promo)">
+                            </div>
+
+                            <!-- RESULTADO DESTACADO: COEFICIENTE & % A APLICAR -->
+                            <div class="flex items-center gap-3 shrink-0 bg-white/80 border border-slate-200/80 rounded-2xl px-4 py-2.5">
+                                <div class="text-right">
+                                    <p class="text-[9px] font-black uppercase tracking-widest text-slate-400">Costo total</p>
+                                    <p class="text-sm font-black font-mono text-slate-700">{{ formatNum(totalCostPercent(item.plan)) }}%</p>
+                                </div>
+                                <div class="w-px h-8 bg-slate-200"></div>
+                                <div class="text-right">
+                                    <p class="text-[9px] font-black uppercase tracking-widest text-slate-400">Coeficiente</p>
+                                    <p class="text-sm font-black font-mono text-slate-800">{{ item.plan.coefficient.toFixed(4) }}</p>
+                                </div>
+                                <div class="w-px h-8 bg-slate-200"></div>
+                                <div class="text-right min-w-[78px]">
+                                    <p class="text-[9px] font-black uppercase tracking-widest" :class="teamStyle(item.plan.team).text">A aplicar</p>
+                                    <p class="text-xl font-black font-mono leading-none" :class="teamStyle(item.plan.team).text">
+                                        +{{ surchargePercent(item.plan) }}%
+                                    </p>
+                                </div>
+                            </div>
+
+                            <!-- ACCIONES -->
+                            <div class="flex items-center gap-1.5 shrink-0">
+                                <button @click="movePlan(item.index, -1)" class="w-8 h-8 rounded-lg btn-secondary flex items-center justify-center text-xs cursor-pointer" title="Subir">
+                                    <i class="fa-solid fa-chevron-up"></i>
+                                </button>
+                                <button @click="movePlan(item.index, 1)" class="w-8 h-8 rounded-lg btn-secondary flex items-center justify-center text-xs cursor-pointer" title="Bajar">
+                                    <i class="fa-solid fa-chevron-down"></i>
+                                </button>
+                                <button @click="duplicatePlan(item.index)" class="w-8 h-8 rounded-lg btn-secondary flex items-center justify-center text-xs cursor-pointer" title="Duplicar">
+                                    <i class="fa-regular fa-copy"></i>
+                                </button>
+                                <button @click="removePlan(item.index)" class="w-8 h-8 rounded-lg btn-secondary hover:!text-red-600 hover:!border-red-200 flex items-center justify-center text-xs cursor-pointer" title="Eliminar">
+                                    <i class="fa-solid fa-trash-can"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- ROW 2: COST BREAKDOWN + VIGENCIA + SIMULADOR -->
+                        <div class="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
+                            <!-- Tasa / Costo Financiero -->
+                            <div class="md:col-span-2">
+                                <label class="block text-[9px] font-black uppercase tracking-wider text-slate-500 mb-1">
+                                    Tasa / Costo fin. (%)
+                                </label>
+                                <div class="relative">
+                                    <input type="number" v-model.number="item.plan.ratePercent"
+                                           @input="recalcFromBreakdown(item.plan)"
+                                           step="0.01" min="0" max="99"
+                                           class="w-full pr-6 pl-3 py-2 glass-input rounded-xl text-sm font-bold font-mono text-slate-800"
+                                           placeholder="0.00">
+                                    <span class="absolute right-2.5 top-1/2 -translate-y-1/2 text-[10px] font-bold text-slate-400">%</span>
+                                </div>
+                            </div>
+
+                            <!-- Arancel Terminal -->
+                            <div class="md:col-span-2">
+                                <label class="block text-[9px] font-black uppercase tracking-wider text-slate-500 mb-1">
+                                    Arancel terminal (%)
+                                </label>
+                                <div class="relative">
+                                    <input type="number" v-model.number="item.plan.feePercent"
+                                           @input="recalcFromBreakdown(item.plan)"
+                                           step="0.01" min="0" max="99"
+                                           class="w-full pr-6 pl-3 py-2 glass-input rounded-xl text-sm font-bold font-mono text-slate-800"
+                                           placeholder="0.00">
+                                    <span class="absolute right-2.5 top-1/2 -translate-y-1/2 text-[10px] font-bold text-slate-400">%</span>
+                                </div>
+                            </div>
+
+                            <!-- IVA opcional -->
+                            <div class="md:col-span-2">
+                                <label class="block text-[9px] font-black uppercase tracking-wider text-slate-500 mb-1">IVA sobre costo</label>
+                                <label class="flex items-center gap-2 px-3 py-2 rounded-xl border cursor-pointer select-none transition"
+                                       :class="item.plan.applyIva ? 'bg-blue-50 border-blue-200 text-blue-700' : 'bg-white/70 border-slate-200 text-slate-500'">
+                                    <input type="checkbox" v-model="item.plan.applyIva" @change="recalcFromBreakdown(item.plan)" class="rounded text-blue-600 focus:ring-blue-500">
+                                    <span class="text-xs font-bold">+21% IVA</span>
+                                </label>
+                            </div>
+
+                            <!-- Vigencia desde -->
+                            <div class="md:col-span-2">
+                                <label class="block text-[9px] font-black uppercase tracking-wider text-slate-500 mb-1">Vigencia desde</label>
+                                <input type="date" v-model="item.plan.validFrom"
+                                       class="w-full px-2.5 py-2 glass-input rounded-xl text-xs font-semibold text-slate-700">
+                            </div>
+
+                            <!-- Vigencia hasta -->
+                            <div class="md:col-span-2">
+                                <label class="block text-[9px] font-black uppercase tracking-wider text-slate-500 mb-1">Vigencia hasta</label>
+                                <input type="date" v-model="item.plan.validTo"
+                                       class="w-full px-2.5 py-2 glass-input rounded-xl text-xs font-semibold text-slate-700">
+                            </div>
+
+                            <!-- Coeficiente manual / directo -->
+                            <div class="md:col-span-2">
+                                <label class="block text-[9px] font-black uppercase tracking-wider text-slate-500 mb-1">
+                                    Coef. directo (opc.)
+                                </label>
+                                <input type="number" v-model.number="item.plan.coefficient"
+                                       @input="recalcFromCoefficient(item.plan)"
+                                       step="0.0001" min="1" max="5"
+                                       class="w-full px-3 py-2 glass-input rounded-xl text-xs font-bold font-mono text-slate-700">
+                            </div>
+                        </div>
+
+                        <!-- ROW 3: LISTAS ASOCIADAS + NOTAS + SIMULADOR -->
+                        <div class="grid grid-cols-1 lg:grid-cols-12 gap-3 mt-3 pt-3 border-t border-slate-200/60 items-start">
+                            <!-- Listas asociadas -->
+                            <div class="lg:col-span-5">
+                                <label class="block text-[9px] font-black uppercase tracking-wider text-slate-400 mb-1.5">
+                                    <i class="fa-solid fa-tags mr-1"></i> Listas asociadas
+                                </label>
+                                <div class="flex flex-wrap items-center gap-1.5">
+                                    <span v-for="(lst, li) in item.plan.lists" :key="lst+li"
+                                          class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-100 text-slate-700 border border-slate-200">
+                                        {{ lst }}
+                                        <button @click="removeListTag(item.plan, li)" class="text-slate-400 hover:text-red-500 cursor-pointer">
+                                            <i class="fa-solid fa-xmark text-[9px]"></i>
+                                        </button>
+                                    </span>
+
+                                    <input type="text"
+                                           v-model="item.plan._newList"
+                                           @keydown.enter.prevent="addListTag(item.plan)"
+                                           @keydown.,.prevent="addListTag(item.plan)"
+                                           class="px-2.5 py-1 glass-input rounded-full text-[11px] font-medium w-32"
+                                           placeholder="+ Agregar lista">
+
+                                    <button v-for="sug in availableSuggestions(item.plan)" :key="sug"
+                                            @click="quickAddListTag(item.plan, sug)"
+                                            class="px-2 py-0.5 rounded-full text-[10px] font-semibold text-slate-400 hover:text-slate-700 bg-white/60 border border-dashed border-slate-300 cursor-pointer">
+                                        +{{ sug }}
+                                    </button>
+                                </div>
+                            </div>
+
+                            <!-- Notas -->
+                            <div class="lg:col-span-3">
+                                <label class="block text-[9px] font-black uppercase tracking-wider text-slate-400 mb-1.5">
+                                    <i class="fa-regular fa-note-sticky mr-1"></i> Notas / Acreditación
+                                </label>
+                                <input type="text" v-model="item.plan.notes"
+                                       class="w-full px-3 py-1.5 glass-input rounded-xl text-xs text-slate-700"
+                                       placeholder="Ej: Acred. 10 días · Solo Tuya">
+                            </div>
+
+                            <!-- Mini simulador -->
+                            <div class="lg:col-span-4 bg-slate-50/90 border border-slate-200/80 rounded-xl px-3 py-2 text-[11px] flex items-center justify-between gap-2">
+                                <div>
+                                    <span class="text-slate-400 font-bold uppercase text-[9px] block">Para recibir ${{ formatMoney(simAmount) }}</span>
+                                    <span class="font-black text-slate-900 font-mono text-sm">
+                                        Cobrás ${{ formatMoney(simCharge(item.plan)) }}
+                                    </span>
+                                </div>
+                                <div class="text-right" v-if="installmentsCount(item.plan) > 1">
+                                    <span class="text-slate-400 font-bold uppercase text-[9px] block">{{ installmentsCount(item.plan) }} cuotas de</span>
+                                    <span class="font-black font-mono text-xs" :class="teamStyle(item.plan.team).text">
+                                        ${{ formatMoney(simCharge(item.plan) / installmentsCount(item.plan)) }}
+                                    </span>
+                                </div>
+                                <div class="text-right">
+                                    <span class="text-slate-400 font-bold uppercase text-[9px] block">Descuenta</span>
+                                    <span class="font-bold font-mono text-xs text-red-500">
+                                        -${{ formatMoney(simCharge(item.plan) - simAmount) }}
+                                    </span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div v-if="filteredPlansByTeam(team).length === 0" class="glass-panel rounded-2xl p-6 text-center text-xs text-slate-400 font-semibold">
+                        No hay planes en {{ team }} que coincidan con el filtro actual.
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================== STICKY BOTTOM ACTION BAR ==================== -->
+        <div class="fixed bottom-0 left-0 right-0 z-40 p-3 md:p-4 pointer-events-none">
+            <div class="max-w-7xl mx-auto pointer-events-auto glass-panel rounded-2xl px-4 md:px-6 py-3.5 shadow-2xl border border-slate-200/90 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+                <div class="flex items-center gap-3 flex-wrap">
+                    <span v-if="hasChanges" class="inline-flex items-center gap-2 text-xs font-black text-amber-700 bg-amber-100 border border-amber-200 px-3 py-1.5 rounded-full">
+                        <span class="w-2 h-2 rounded-full bg-amber-500 animate-pulse"></span>
+                        {{ changeSummary.text }}
+                    </span>
+                    <span v-else class="inline-flex items-center gap-2 text-xs font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-3 py-1.5 rounded-full">
+                        <i class="fa-solid fa-circle-check"></i> Sin cambios pendientes
+                    </span>
+                    <span class="text-[11px] text-slate-500 font-medium hidden sm:inline">
+                        Próxima versión: <strong class="font-mono text-slate-700">{{ nextVersion }}</strong>
+                    </span>
+                </div>
+
+                <div class="flex items-center gap-2 flex-wrap">
+                    <button @click="openDiffModal" :disabled="!hasChanges"
+                            class="btn-secondary px-4 py-2.5 rounded-xl text-xs font-bold disabled:opacity-40 cursor-pointer flex items-center gap-1.5">
+                        <i class="fa-solid fa-code-compare"></i> Ver cambios
+                    </button>
+                    <button @click="downloadPlanesJs"
+                            class="btn-secondary px-3.5 py-2.5 rounded-xl text-xs font-bold cursor-pointer hidden sm:flex items-center gap-1.5"
+                            title="Descargar planes.js">
+                        <i class="fa-solid fa-download"></i> Archivos
+                    </button>
+                    <button @click="publishToGithub" :disabled="!hasChanges || isPublishing"
+                            class="btn-primary px-5 py-2.5 rounded-xl text-xs font-black uppercase tracking-wider cursor-pointer flex items-center gap-2">
+                        <i class="fa-solid" :class="isPublishing ? 'fa-spinner fa-spin' : 'fa-cloud-arrow-up'"></i>
+                        {{ isPublishing ? 'Publicando...' : 'Publicar en GitHub y Netlify' }}
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL: NUEVO PLAN ==================== -->
+    <div v-if="showNewPlanModal" class="fixed inset-0 z-50 flex items-center justify-center p-4" style="background: rgba(15,23,42,0.45); backdrop-filter: blur(6px);">
+        <div class="glass-panel bg-white/95 rounded-3xl p-6 md:p-8 w-full max-w-lg modal-enter">
+            <div class="flex justify-between items-center mb-6">
+                <h3 class="text-lg font-black uppercase tracking-tight font-headline">Agregar Nuevo Plan</h3>
+                <button @click="showNewPlanModal = false" class="w-9 h-9 rounded-xl btn-secondary cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+
+            <div class="space-y-4">
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-[10px] font-black uppercase tracking-wider text-slate-500 mb-1">Terminal</label>
+                        <select v-model="newPlanForm.team" class="w-full px-3 py-2.5 glass-input rounded-xl text-sm font-bold">
+                            <option value="Unicobros">Unicobros</option>
+                            <option value="MP Point">MP Point</option>
+                            <option value="Fiserv">Fiserv</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-black uppercase tracking-wider text-slate-500 mb-1">Nombre del plan</label>
+                        <input type="text" v-model="newPlanForm.name" class="w-full px-3 py-2.5 glass-input rounded-xl text-sm font-bold" placeholder="Ej: Tuya - 4 Cuotas Promo">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-3 gap-3">
+                    <div>
+                        <label class="block text-[10px] font-black uppercase tracking-wider text-slate-500 mb-1">Tasa fin. (%)</label>
+                        <input type="number" v-model.number="newPlanForm.ratePercent" step="0.01" min="0" max="99" class="w-full px-3 py-2.5 glass-input rounded-xl text-sm font-bold font-mono">
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-black uppercase tracking-wider text-slate-500 mb-1">Arancel (%)</label>
+                        <input type="number" v-model.number="newPlanForm.feePercent" step="0.01" min="0" max="99" class="w-full px-3 py-2.5 glass-input rounded-xl text-sm font-bold font-mono">
+                    </div>
+                    <div class="flex flex-col justify-end">
+                        <label class="flex items-center gap-2 px-3 py-2.5 rounded-xl border border-slate-200 bg-slate-50 cursor-pointer text-xs font-bold">
+                            <input type="checkbox" v-model="newPlanForm.applyIva" class="rounded text-blue-600"> +21% IVA
+                        </label>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-[10px] font-black uppercase tracking-wider text-slate-500 mb-1">Vigencia desde</label>
+                        <input type="date" v-model="newPlanForm.validFrom" class="w-full px-3 py-2 glass-input rounded-xl text-xs font-semibold">
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-black uppercase tracking-wider text-slate-500 mb-1">Vigencia hasta</label>
+                        <input type="date" v-model="newPlanForm.validTo" class="w-full px-3 py-2 glass-input rounded-xl text-xs font-semibold">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-[10px] font-black uppercase tracking-wider text-slate-500 mb-1">Listas asociadas (separadas por coma)</label>
+                    <input type="text" v-model="newPlanForm.listsText" class="w-full px-3 py-2 glass-input rounded-xl text-xs font-semibold" placeholder="Ej: Contado, Lista 1, Promo">
+                </div>
+
+                <div>
+                    <label class="block text-[10px] font-black uppercase tracking-wider text-slate-500 mb-1">Notas / Acreditación</label>
+                    <input type="text" v-model="newPlanForm.notes" class="w-full px-3 py-2 glass-input rounded-xl text-xs" placeholder="Ej: Acreditación a 10 días">
+                </div>
+
+                <!-- Preview -->
+                <div class="bg-slate-50 border border-slate-200 rounded-2xl p-4 flex items-center justify-between">
+                    <div>
+                        <p class="text-[10px] font-black uppercase tracking-wider text-slate-400">Costo total descontado</p>
+                        <p class="text-lg font-black font-mono text-slate-800">{{ formatNum(calcTotalCost(newPlanForm)) }}%</p>
+                    </div>
+                    <div class="text-center">
+                        <p class="text-[10px] font-black uppercase tracking-wider text-slate-400">Coeficiente</p>
+                        <p class="text-lg font-black font-mono text-slate-800">{{ calcCoeff(calcTotalCost(newPlanForm)).toFixed(4) }}</p>
+                    </div>
+                    <div class="text-right">
+                        <p class="text-[10px] font-black uppercase tracking-wider text-ryr">% a Aplicar</p>
+                        <p class="text-2xl font-black font-mono text-ryr">+{{ ((calcCoeff(calcTotalCost(newPlanForm)) - 1) * 100).toFixed(2) }}%</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex gap-3 mt-6">
+                <button @click="showNewPlanModal = false" class="flex-1 py-3 rounded-xl btn-secondary text-xs font-bold uppercase tracking-wider cursor-pointer">Cancelar</button>
+                <button @click="confirmAddNewPlan" class="flex-1 py-3 rounded-xl btn-primary text-xs font-black uppercase tracking-wider cursor-pointer">Agregar Plan</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL: CONEXIÓN GITHUB ==================== -->
+    <div v-if="showGithubModal" class="fixed inset-0 z-50 flex items-center justify-center p-4" style="background: rgba(15,23,42,0.45); backdrop-filter: blur(6px);">
+        <div class="glass-panel bg-white/95 rounded-3xl p-6 md:p-8 w-full max-w-lg modal-enter">
+            <div class="flex justify-between items-center mb-5">
+                <h3 class="text-lg font-black uppercase tracking-tight font-headline flex items-center gap-2">
+                    <i class="fa-brands fa-github text-2xl"></i> Conexión GitHub / Netlify
+                </h3>
+                <button @click="showGithubModal = false" class="w-9 h-9 rounded-xl btn-secondary cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+
+            <p class="text-xs text-slate-600 mb-4 leading-relaxed">
+                Cada vez que tocás <strong>Publicar en GitHub y Netlify</strong>, este panel actualiza <code class="font-mono bg-slate-100 px-1 rounded">planes.js</code>, <code class="font-mono bg-slate-100 px-1 rounded">planes.json</code> y la versión de caché en <code class="font-mono bg-slate-100 px-1 rounded">index.html</code> en un solo commit sobre tu rama. Netlify despliega automáticamente.
+            </p>
+
+            <div class="space-y-4">
+                <div class="grid grid-cols-3 gap-3">
+                    <div class="col-span-2">
+                        <label class="block text-[10px] font-black uppercase tracking-wider text-slate-500 mb-1">Repositorio (usuario/repo)</label>
+                        <input type="text" v-model="ghConfig.repo" class="w-full px-3 py-2.5 glass-input rounded-xl text-xs font-mono font-bold">
+                    </div>
+                    <div>
+                        <label class="block text-[10px] font-black uppercase tracking-wider text-slate-500 mb-1">Rama</label>
+                        <input type="text" v-model="ghConfig.branch" class="w-full px-3 py-2.5 glass-input rounded-xl text-xs font-mono font-bold">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-[10px] font-black uppercase tracking-wider text-slate-500 mb-1">Personal Access Token (Fine-grained)</label>
+                    <input type="password" v-model="ghConfig.token" class="w-full px-3 py-2.5 glass-input rounded-xl text-xs font-mono" placeholder="github_pat_... o ghp_...">
+                    <p class="text-[10px] text-slate-400 mt-1.5 leading-relaxed">
+                        <i class="fa-solid fa-lock mr-1"></i> El token se guarda <strong>únicamente en este navegador</strong> (<code class="font-mono">localStorage</code>) y nunca se sube a GitHub.
+                        Crealo en GitHub → Settings → Developer settings → Fine-grained tokens → permiso <strong>Contents: Read and write</strong> solo para este repo.
+                    </p>
+                </div>
+
+                <div v-if="ghTestResult" class="text-xs font-bold rounded-xl px-3 py-2 border"
+                     :class="ghTestResult.ok ? 'bg-emerald-50 border-emerald-200 text-emerald-700' : 'bg-red-50 border-red-200 text-red-700'">
+                    <i class="fa-solid mr-1" :class="ghTestResult.ok ? 'fa-circle-check' : 'fa-circle-exclamation'"></i>
+                    {{ ghTestResult.message }}
+                </div>
+            </div>
+
+            <div class="flex gap-2 mt-6">
+                <button @click="testGithubConnection" :disabled="!ghConfig.token || isTestingGh"
+                        class="btn-secondary px-4 py-3 rounded-xl text-xs font-bold cursor-pointer">
+                    <i class="fa-solid mr-1" :class="isTestingGh ? 'fa-spinner fa-spin' : 'fa-plug'"></i> Probar
+                </button>
+                <button @click="saveGithubConfig" class="flex-1 btn-primary py-3 rounded-xl text-xs font-black uppercase tracking-wider cursor-pointer">
+                    Guardar conexión
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL: VER CAMBIOS ==================== -->
+    <div v-if="showDiffModal" class="fixed inset-0 z-50 flex items-center justify-center p-4" style="background: rgba(15,23,42,0.45); backdrop-filter: blur(6px);">
+        <div class="glass-panel bg-white/95 rounded-3xl p-6 md:p-8 w-full max-w-2xl max-h-[85vh] flex flex-col modal-enter">
+            <div class="flex justify-between items-center mb-4 shrink-0">
+                <h3 class="text-lg font-black uppercase tracking-tight font-headline">Resumen de cambios a publicar</h3>
+                <button @click="showDiffModal = false" class="w-9 h-9 rounded-xl btn-secondary cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+
+            <div class="mb-4 shrink-0">
+                <label class="block text-[10px] font-black uppercase tracking-wider text-slate-500 mb-1">Mensaje del commit</label>
+                <input type="text" v-model="commitMessage" class="w-full px-3 py-2 glass-input rounded-xl text-xs font-mono">
+            </div>
+
+            <div class="overflow-y-auto flex-1 space-y-2 pr-1">
+                <div v-for="(d, di) in detailedDiff" :key="di"
+                     class="rounded-xl p-3 border text-xs flex items-start justify-between gap-3"
+                     :class="d.type === 'added' ? 'bg-emerald-50 border-emerald-200' : d.type === 'removed' ? 'bg-red-50 border-red-200' : 'bg-amber-50 border-amber-200'">
+                    <div>
+                        <span class="text-[9px] font-black uppercase tracking-wider px-1.5 py-0.5 rounded mr-1.5"
+                              :class="d.type === 'added' ? 'bg-emerald-200 text-emerald-800' : d.type === 'removed' ? 'bg-red-200 text-red-800' : 'bg-amber-200 text-amber-800'">
+                            {{ d.type === 'added' ? 'Nuevo' : d.type === 'removed' ? 'Eliminado' : 'Editado' }}
+                        </span>
+                        <strong class="text-slate-800">{{ d.title }}</strong>
+                        <p class="text-[11px] text-slate-600 mt-1 font-mono">{{ d.detail }}</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex gap-3 mt-5 shrink-0">
+                <button @click="showDiffModal = false" class="flex-1 py-3 rounded-xl btn-secondary text-xs font-bold uppercase cursor-pointer">Cerrar</button>
+                <button @click="showDiffModal = false; publishToGithub()" :disabled="isPublishing" class="flex-1 py-3 rounded-xl btn-primary text-xs font-black uppercase tracking-wider cursor-pointer">
+                    <i class="fa-solid fa-cloud-arrow-up mr-1"></i> Publicar ahora
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== TOAST ==================== -->
+    <div v-if="toast" class="fixed top-5 right-5 z-[100] toast-enter">
+        <div class="px-5 py-3.5 rounded-2xl shadow-2xl text-xs font-bold flex items-center gap-2.5 border max-w-sm"
+             :class="toast.type === 'success' ? 'bg-emerald-600 text-white border-emerald-500' : toast.type === 'error' ? 'bg-red-600 text-white border-red-500' : 'bg-slate-900 text-white border-slate-700'">
+            <i class="fa-solid text-sm" :class="toast.type === 'success' ? 'fa-circle-check' : toast.type === 'error' ? 'fa-triangle-exclamation' : 'fa-circle-info'"></i>
+            <span>{{ toast.message }}</span>
+        </div>
+    </div>
+
+</div>
+
+<script>
+const { createApp } = Vue;
+
+const ADMIN_PASS   = 'Da89c261';
+const SESSION_KEY  = 'ryr_admin_auth_ok';
+const GH_CFG_KEY   = 'ryr_admin_github_cfg';
+const LIST_SUGGS   = ['Contado', 'Lista 1', 'Lista 2', 'Local', 'Web', 'Promo'];
+const TEAM_COLORS  = {
+    'Unicobros': 'purple',
+    'MP Point':  'yellow',
+    'Fiserv':    'orange'
+};
+
+createApp({
+    data() {
+        return {
+            authenticated: sessionStorage.getItem(SESSION_KEY) === '1',
+            passwordInput: '',
+            showPassword: false,
+            loginError: false,
+
+            isLoading: false,
+            isSyncing: false,
+            isPublishing: false,
+            isTestingGh: false,
+
+            currentVersion: 'ryr_plans_v16',
+            updatedLabel: 'Diciembre 2026',
+            originalUpdatedLabel: 'Diciembre 2026',
+
+            plans: [],
+            originalSnapshot: '[]',
+            originalPlansList: [],
+
+            simAmount: 100000,
+            selectedTeamFilter: 'all',
+            selectedStatusFilter: 'all',
+            searchQuery: '',
+
+            showToolsMenu: false,
+            showNewPlanModal: false,
+            showGithubModal: false,
+            showDiffModal: false,
+            commitMessage: '',
+
+            newPlanForm: this.emptyNewPlan('Unicobros'),
+
+            ghConfig: this.loadGithubConfig(),
+            ghTestResult: null,
+
+            toast: null,
+            toastTimer: null,
+            uidCounter: 1
+        };
+    },
+    mounted() {
+        if (this.authenticated) {
+            this.loadInitialData();
+        } else {
+            this.$nextTick(() => {
+                const el = document.getElementById('admin-pass');
+                if (el) el.focus();
+            });
+        }
+    },
+    computed: {
+        hasGithubToken() {
+            return !!(this.ghConfig && this.ghConfig.token && this.ghConfig.token.trim().length > 10);
+        },
+        nextVersion() {
+            const m = String(this.currentVersion || 'ryr_plans_v1').match(/^(.*?)(\d+)$/);
+            if (m) return m[1] + (parseInt(m[2], 10) + 1);
+            return this.currentVersion + '_2';
+        },
+        teamFilters() {
+            return [
+                { label: 'Todas',     value: 'all',       activeClass: 'bg-slate-900 text-white border-slate-900' },
+                { label: 'Unicobros', value: 'Unicobros', activeClass: 'bg-purple-600 text-white border-purple-600' },
+                { label: 'MP Point',  value: 'MP Point',  activeClass: 'bg-amber-500 text-white border-amber-500' },
+                { label: 'Fiserv',    value: 'Fiserv',    activeClass: 'bg-orange-500 text-white border-orange-500' }
+            ];
+        },
+        visibleTeams() {
+            if (this.selectedTeamFilter === 'all') return ['Unicobros', 'MP Point', 'Fiserv'];
+            return [this.selectedTeamFilter];
+        },
+        activeCount() {
+            return this.plans.filter(p => this.validityStatus(p).code !== 'expired').length;
+        },
+        expiredCount() {
+            return this.plans.filter(p => this.validityStatus(p).code === 'expired').length;
+        },
+        serializedCurrent() {
+            return JSON.stringify(this.plans.map(p => this.cleanPlanObject(p)));
+        },
+        hasChanges() {
+            return this.serializedCurrent !== this.originalSnapshot || this.updatedLabel !== this.originalUpdatedLabel;
+        },
+        detailedDiff() {
+            const diff = [];
+            const origMap = new Map(this.originalPlansList.map(p => [p._origId, p]));
+            const currIds = new Set();
+
+            if (this.updatedLabel !== this.originalUpdatedLabel) {
+                diff.push({
+                    type: 'edited',
+                    title: 'Etiqueta de actualización',
+                    detail: `"${this.originalUpdatedLabel}" → "${this.updatedLabel}"`
+                });
+            }
+
+            this.plans.forEach(p => {
+                if (!p._origId || !origMap.has(p._origId)) {
+                    diff.push({
+                        type: 'added',
+                        title: `[${p.team}] ${p.name}`,
+                        detail: `coef ${p.coefficient.toFixed(4)} (+${this.surchargePercent(p)}%) · costo ${this.formatNum(this.totalCostPercent(p))}%`
+                    });
+                } else {
+                    currIds.add(p._origId);
+                    const o = origMap.get(p._origId);
+                    const oc = JSON.stringify(this.cleanPlanObject(o));
+                    const nc = JSON.stringify(this.cleanPlanObject(p));
+                    if (oc !== nc) {
+                        const changes = [];
+                        if (o.team !== p.team) changes.push(`terminal: ${o.team} → ${p.team}`);
+                        if (o.name !== p.name) changes.push(`nombre: "${o.name}" → "${p.name}"`);
+                        if (Number(o.coefficient) !== Number(p.coefficient)) {
+                            changes.push(`coef: ${Number(o.coefficient).toFixed(4)} → ${Number(p.coefficient).toFixed(4)} (+${this.surchargePercent(p)}%)`);
+                        }
+                        if ((o.validFrom || '') !== (p.validFrom || '') || (o.validTo || '') !== (p.validTo || '')) {
+                            changes.push(`vigencia: ${p.validFrom || '—'} a ${p.validTo || '—'}`);
+                        }
+                        if (JSON.stringify(o.lists || []) !== JSON.stringify(p.lists || [])) {
+                            changes.push(`listas: [${(p.lists || []).join(', ')}]`);
+                        }
+                        if ((o.notes || '') !== (p.notes || '')) {
+                            changes.push(`notas actualizadas`);
+                        }
+                        diff.push({
+                            type: 'edited',
+                            title: `[${p.team}] ${p.name}`,
+                            detail: changes.join(' · ') || 'Metadatos actualizados'
+                        });
+                    }
+                }
+            });
+
+            this.originalPlansList.forEach(o => {
+                if (!currIds.has(o._origId)) {
+                    diff.push({
+                        type: 'removed',
+                        title: `[${o.team}] ${o.name}`,
+                        detail: `Eliminado (era coef ${Number(o.coefficient).toFixed(4)})`
+                    });
+                }
+            });
+
+            return diff;
+        },
+        changeSummary() {
+            const total = this.detailedDiff.length;
+            return {
+                total,
+                text: total === 1 ? '1 cambio pendiente' : `${total} cambios pendientes`
+            };
+        }
+    },
+    methods: {
+        /* -------- Auth -------- */
+        login() {
+            if (this.passwordInput === ADMIN_PASS) {
+                this.loginError = false;
+                this.authenticated = true;
+                sessionStorage.setItem(SESSION_KEY, '1');
+                this.passwordInput = '';
+                this.loadInitialData();
+            } else {
+                this.loginError = true;
+                this.passwordInput = '';
+            }
+        },
+        logout() {
+            sessionStorage.removeItem(SESSION_KEY);
+            this.authenticated = false;
+        },
+
+        /* -------- Carga de datos -------- */
+        async loadInitialData() {
+            this.isLoading = true;
+            try {
+                const res = await fetch('planes.json?t=' + Date.now(), { cache: 'no-store' });
+                if (!res.ok) throw new Error('No se pudo leer planes.json');
+                const data = await res.json();
+                this.applyLoadedData(data);
+            } catch (e) {
+                this.showToast('Error al cargar planes.json: ' + e.message, 'error');
+            } finally {
+                this.isLoading = false;
+            }
+        },
+        applyLoadedData(data) {
+            this.currentVersion = data.version || 'ryr_plans_v16';
+            this.updatedLabel = data.updated || 'Diciembre 2026';
+            this.originalUpdatedLabel = this.updatedLabel;
+
+            const normalized = (data.plans || []).map((p, idx) => {
+                const origId = 'orig_' + (idx + 1);
+                return this.normalizePlan(p, origId);
+            });
+
+            this.plans = normalized;
+            this.originalPlansList = normalized.map(p => ({ ...p, lists: [...(p.lists || [])] }));
+            this.originalSnapshot = this.serializedCurrent;
+        },
+        normalizePlan(p, origId) {
+            const coeff = parseFloat(p.coefficient) || 1;
+            const impliedCost = coeff <= 1 ? 0 : parseFloat(((1 - 1 / coeff) * 100).toFixed(2));
+            const hasBreakdown = p.ratePercent !== undefined || p.feePercent !== undefined;
+            const ratePercent = hasBreakdown ? (parseFloat(p.ratePercent) || 0) : impliedCost;
+            const feePercent  = hasBreakdown ? (parseFloat(p.feePercent) || 0) : 0;
+
+            return {
+                _uid: this.uidCounter++,
+                _origId: origId || null,
+                _newList: '',
+                team: p.team || 'Unicobros',
+                name: p.name || 'Nuevo Plan',
+                coefficient: parseFloat(coeff.toFixed(4)),
+                color: p.color || TEAM_COLORS[p.team] || 'purple',
+                ratePercent,
+                feePercent,
+                applyIva: !!p.applyIva,
+                validFrom: p.validFrom || '',
+                validTo: p.validTo || '',
+                lists: Array.isArray(p.lists) ? [...p.lists] : [],
+                notes: p.notes || ''
+            };
+        },
+        cleanPlanObject(p) {
+            const obj = {
+                team: p.team,
+                name: String(p.name || '').trim(),
+                coefficient: parseFloat(Number(p.coefficient || 1).toFixed(4)),
+                color: TEAM_COLORS[p.team] || p.color || 'purple'
+            };
+            const r = parseFloat(p.ratePercent) || 0;
+            const f = parseFloat(p.feePercent) || 0;
+            if (r > 0 || f > 0 || p.applyIva) {
+                obj.ratePercent = parseFloat(r.toFixed(2));
+                obj.feePercent  = parseFloat(f.toFixed(2));
+                if (p.applyIva) obj.applyIva = true;
+            }
+            if (p.validFrom) obj.validFrom = p.validFrom;
+            if (p.validTo)   obj.validTo   = p.validTo;
+            if (Array.isArray(p.lists) && p.lists.length > 0) obj.lists = [...p.lists];
+            if (p.notes && String(p.notes).trim()) obj.notes = String(p.notes).trim();
+            return obj;
+        },
+
+        /* -------- Cálculos -------- */
+        calcTotalCost(p) {
+            const base = (parseFloat(p.ratePercent) || 0) + (parseFloat(p.feePercent) || 0);
+            const total = p.applyIva ? base * 1.21 : base;
+            return Math.min(Math.max(total, 0), 99.99);
+        },
+        calcCoeff(totalCostPct) {
+            if (!totalCostPct || totalCostPct <= 0) return 1.0000;
+            if (totalCostPct >= 100) return 1.0000;
+            return parseFloat((1 / (1 - totalCostPct / 100)).toFixed(4));
+        },
+        totalCostPercent(p) {
+            return this.calcTotalCost(p);
+        },
+        recalcFromBreakdown(p) {
+            const total = this.calcTotalCost(p);
+            p.coefficient = this.calcCoeff(total);
+        },
+        recalcFromCoefficient(p) {
+            const c = parseFloat(p.coefficient);
+            if (isNaN(c) || c < 1) return;
+            const implied = c === 1 ? 0 : (1 - 1 / c) * 100;
+            const base = p.applyIva ? implied / 1.21 : implied;
+            const fee = parseFloat(p.feePercent) || 0;
+            p.ratePercent = parseFloat(Math.max(base - fee, 0).toFixed(2));
+        },
+        surchargePercent(p) {
+            return ((Number(p.coefficient || 1) - 1) * 100).toFixed(2);
+        },
+        simCharge(p) {
+            const amt = parseFloat(this.simAmount) || 0;
+            return amt * Number(p.coefficient || 1);
+        },
+        installmentsCount(p) {
+            const m = String(p.name || '').match(/(\d+)\s*(Cuota|Pago)/i);
+            if (m) return parseInt(m[1], 10);
+            if (String(p.name || '').includes('Plan Z')) return 3;
+            return 1;
+        },
+
+        /* -------- Vigencia -------- */
+        validityStatus(p) {
+            if (!p.validFrom && !p.validTo) {
+                return { code: 'always', label: 'Sin vencimiento', icon: 'fa-infinity', badgeClass: 'bg-slate-100 text-slate-600 border-slate-200' };
+            }
+            const today = new Date().toISOString().slice(0, 10);
+            if (p.validTo && today > p.validTo) {
+                return { code: 'expired', label: 'Vencido', icon: 'fa-clock-rotate-left', badgeClass: 'bg-red-50 text-red-700 border-red-200' };
+            }
+            if (p.validFrom && today < p.validFrom) {
+                return { code: 'upcoming', label: 'Próximo', icon: 'fa-calendar-plus', badgeClass: 'bg-blue-50 text-blue-700 border-blue-200' };
+            }
+            return { code: 'active', label: 'Vigente', icon: 'fa-circle-check', badgeClass: 'bg-emerald-50 text-emerald-700 border-emerald-200' };
+        },
+
+        /* -------- Filtros y estilos -------- */
+        teamStyle(team) {
+            if (team === 'Unicobros') return { dot: 'bg-purple-500', text: 'text-purple-700', border: 'border-purple-200', borderL: 'border-l-purple-500', badge: 'bg-purple-50 text-purple-700 border-purple-200' };
+            if (team === 'MP Point')  return { dot: 'bg-amber-500',  text: 'text-amber-700',  border: 'border-amber-200',  borderL: 'border-l-amber-400',  badge: 'bg-amber-50 text-amber-700 border-amber-200' };
+            return                           { dot: 'bg-orange-500', text: 'text-orange-700', border: 'border-orange-200', borderL: 'border-l-orange-500', badge: 'bg-orange-50 text-orange-700 border-orange-200' };
+        },
+        countByTeam(teamVal) {
+            if (teamVal === 'all') return this.plans.length;
+            return this.plans.filter(p => p.team === teamVal).length;
+        },
+        filteredPlansByTeam(team) {
+            const q = this.searchQuery.trim().toLowerCase();
+            return this.plans
+                .map((plan, index) => ({ plan, index }))
+                .filter(({ plan }) => {
+                    if (plan.team !== team) return false;
+                    if (this.selectedStatusFilter !== 'all') {
+                        const code = this.validityStatus(plan).code;
+                        if (this.selectedStatusFilter === 'active' && code !== 'active' && code !== 'always') return false;
+                        if (this.selectedStatusFilter === 'upcoming' && code !== 'upcoming') return false;
+                        if (this.selectedStatusFilter === 'expired' && code !== 'expired') return false;
+                    }
+                    if (q) {
+                        const haystack = [plan.name, plan.notes, ...(plan.lists || [])].join(' ').toLowerCase();
+                        if (!haystack.includes(q)) return false;
+                    }
+                    return true;
+                });
+        },
+        isPlanModified(p) {
+            if (!p._origId) return true;
+            const orig = this.originalPlansList.find(o => o._origId === p._origId);
+            if (!orig) return true;
+            return JSON.stringify(this.cleanPlanObject(orig)) !== JSON.stringify(this.cleanPlanObject(p));
+        },
+        onTeamChange(p) {
+            p.color = TEAM_COLORS[p.team] || 'purple';
+        },
+
+        /* -------- Listas asociadas -------- */
+        addListTag(p) {
+            const val = String(p._newList || '').replace(/,/g, '').trim();
+            if (!val) return;
+            if (!p.lists.includes(val)) p.lists.push(val);
+            p._newList = '';
+        },
+        quickAddListTag(p, sug) {
+            if (!p.lists.includes(sug)) p.lists.push(sug);
+        },
+        removeListTag(p, idx) {
+            p.lists.splice(idx, 1);
+        },
+        availableSuggestions(p) {
+            return LIST_SUGGS.filter(s => !(p.lists || []).includes(s)).slice(0, 3);
+        },
+
+        /* -------- ABM Planes -------- */
+        emptyNewPlan(team) {
+            return {
+                team: team || 'Unicobros',
+                name: '',
+                ratePercent: 0,
+                feePercent: 0,
+                applyIva: false,
+                validFrom: '',
+                validTo: '',
+                listsText: '',
+                notes: ''
+            };
+        },
+        openNewPlanModal(team) {
+            this.newPlanForm = this.emptyNewPlan(typeof team === 'string' ? team : 'Unicobros');
+            this.showNewPlanModal = true;
+        },
+        confirmAddNewPlan() {
+            const name = this.newPlanForm.name.trim();
+            if (!name) {
+                this.showToast('Ingresá un nombre para el plan.', 'error');
+                return;
+            }
+            const total = this.calcTotalCost(this.newPlanForm);
+            const lists = this.newPlanForm.listsText
+                .split(',')
+                .map(s => s.trim())
+                .filter(Boolean);
+
+            const plan = this.normalizePlan({
+                team: this.newPlanForm.team,
+                name,
+                coefficient: this.calcCoeff(total),
+                color: TEAM_COLORS[this.newPlanForm.team],
+                ratePercent: this.newPlanForm.ratePercent,
+                feePercent: this.newPlanForm.feePercent,
+                applyIva: this.newPlanForm.applyIva,
+                validFrom: this.newPlanForm.validFrom,
+                validTo: this.newPlanForm.validTo,
+                lists,
+                notes: this.newPlanForm.notes
+            }, null);
+
+            // Insertar al final de su terminal
+            let insertAt = this.plans.length;
+            for (let i = this.plans.length - 1; i >= 0; i--) {
+                if (this.plans[i].team === plan.team) {
+                    insertAt = i + 1;
+                    break;
+                }
+            }
+            this.plans.splice(insertAt, 0, plan);
+            this.showNewPlanModal = false;
+            this.showToast(`Plan "${name}" agregado.`, 'success');
+        },
+        duplicatePlan(index) {
+            const src = this.plans[index];
+            const copy = this.normalizePlan({
+                ...this.cleanPlanObject(src),
+                name: src.name + ' (Copia)'
+            }, null);
+            this.plans.splice(index + 1, 0, copy);
+            this.showToast('Plan duplicado.', 'info');
+        },
+        removePlan(index) {
+            const p = this.plans[index];
+            if (!confirm(`¿Eliminar el plan "${p.name}" de ${p.team}?`)) return;
+            this.plans.splice(index, 1);
+            this.showToast('Plan eliminado (sin publicar todavía).', 'info');
+        },
+        movePlan(index, dir) {
+            const team = this.plans[index].team;
+            let target = index + dir;
+            while (target >= 0 && target < this.plans.length && this.plans[target].team !== team) {
+                target += dir;
+            }
+            if (target < 0 || target >= this.plans.length) return;
+            const tmp = this.plans[index];
+            this.plans.splice(index, 1);
+            this.plans.splice(target, 0, tmp);
+        },
+        revertAllChanges() {
+            if (!confirm('¿Descartar todos los cambios sin publicar?')) return;
+            this.updatedLabel = this.originalUpdatedLabel;
+            this.plans = this.originalPlansList.map(p => ({ ...p, lists: [...(p.lists || [])] }));
+            this.showToast('Cambios descartados.', 'info');
+        },
+
+        /* -------- Generadores de archivos -------- */
+        buildPlanesJs(version) {
+            const lines = [];
+            lines.push('/**');
+            lines.push(' * =====================================================');
+            lines.push(' *  PLANES Y COEFICIENTES - RyR SISTEMA MULTIPAGOS');
+            lines.push(` *  Última actualización: ${this.updatedLabel}`);
+            lines.push(' *');
+            lines.push(' *  IMPORTANTE: Este es el archivo ÚNICO de configuración');
+            lines.push(' *  de aranceles. Al modificarlo, index.html y aranceles.html');
+            lines.push(' *  se actualizan automáticamente.');
+            lines.push(' * =====================================================');
+            lines.push(' */');
+            lines.push('');
+            lines.push('const DEFAULT_PLANS = [');
+
+            const teams = ['Unicobros', 'MP Point', 'Fiserv'];
+            const allClean = this.plans.map(p => this.cleanPlanObject(p));
+
+            let written = 0;
+            teams.forEach(team => {
+                const group = allClean.filter(p => p.team === team);
+                if (group.length === 0) return;
+                if (written > 0) lines.push('');
+                lines.push(`    /* --- ${team.toUpperCase()} --- */`);
+                group.forEach(p => {
+                    written++;
+                    const comma = written < allClean.length ? ',' : '';
+                    const props = [
+                        `team: '${this.escJs(p.team)}'`,
+                        `name: '${this.escJs(p.name)}'`,
+                        `coefficient: ${Number(p.coefficient).toFixed(4)}`,
+                        `color: '${p.color}'`
+                    ];
+                    if (p.ratePercent !== undefined) props.push(`ratePercent: ${p.ratePercent}`);
+                    if (p.feePercent  !== undefined) props.push(`feePercent: ${p.feePercent}`);
+                    if (p.applyIva)    props.push(`applyIva: true`);
+                    if (p.validFrom)   props.push(`validFrom: '${p.validFrom}'`);
+                    if (p.validTo)     props.push(`validTo: '${p.validTo}'`);
+                    if (p.lists && p.lists.length) props.push(`lists: ${JSON.stringify(p.lists)}`);
+                    if (p.notes)       props.push(`notes: '${this.escJs(p.notes)}'`);
+                    lines.push(`    { ${props.join(', ')} }${comma}`);
+                });
+            });
+
+            lines.push('];');
+            lines.push('');
+            lines.push(`const PLANES_VERSION    = '${version}';`);
+            lines.push(`const PLANES_UPDATED    = '${this.escJs(this.updatedLabel)}';`);
+            return lines.join('\n') + '\n';
+        },
+        buildPlanesJson(version) {
+            return JSON.stringify({
+                version,
+                updated: this.updatedLabel,
+                plans: this.plans.map(p => this.cleanPlanObject(p))
+            }, null, 2) + '\n';
+        },
+        escJs(str) {
+            return String(str || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+        },
+
+        /* -------- Descargas / Backup -------- */
+        downloadFile(filename, content, mime) {
+            const blob = new Blob([content], { type: mime });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            URL.revokeObjectURL(url);
+        },
+        downloadPlanesJs() {
+            this.downloadFile('planes.js', this.buildPlanesJs(this.nextVersion), 'application/javascript');
+            this.showToast('Descargado planes.js', 'success');
+        },
+        downloadPlanesJson() {
+            this.downloadFile('planes.json', this.buildPlanesJson(this.nextVersion), 'application/json');
+            this.showToast('Descargado planes.json', 'success');
+        },
+        async copyPlanesJson() {
+            await navigator.clipboard.writeText(this.buildPlanesJson(this.nextVersion));
+            this.showToast('JSON copiado al portapapeles.', 'success');
+        },
+        importBackupJson(ev) {
+            const file = ev.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = () => {
+                try {
+                    const data = JSON.parse(reader.result);
+                    if (!Array.isArray(data.plans)) throw new Error('Formato inválido');
+                    this.updatedLabel = data.updated || this.updatedLabel;
+                    this.plans = data.plans.map(p => this.normalizePlan(p, null));
+                    this.showToast('Backup importado. Revisá los cambios antes de publicar.', 'success');
+                } catch (e) {
+                    this.showToast('No se pudo importar: ' + e.message, 'error');
+                }
+            };
+            reader.readAsText(file);
+            ev.target.value = '';
+        },
+
+        /* -------- GitHub API -------- */
+        loadGithubConfig() {
+            try {
+                const raw = localStorage.getItem(GH_CFG_KEY);
+                if (raw) return JSON.parse(raw);
+            } catch (e) {}
+            return {
+                repo: 'danielrennis/CalculadoraMultipagos',
+                branch: 'main',
+                token: ''
+            };
+        },
+        openGithubModal() {
+            this.ghTestResult = null;
+            this.showGithubModal = true;
+        },
+        saveGithubConfig() {
+            this.ghConfig.repo = (this.ghConfig.repo || '').trim();
+            this.ghConfig.branch = (this.ghConfig.branch || 'main').trim();
+            this.ghConfig.token = (this.ghConfig.token || '').trim();
+            localStorage.setItem(GH_CFG_KEY, JSON.stringify(this.ghConfig));
+            this.showGithubModal = false;
+            this.showToast('Configuración de GitHub guardada en este navegador.', 'success');
+        },
+        ghHeaders() {
+            return {
+                'Authorization': `Bearer ${this.ghConfig.token.trim()}`,
+                'Accept': 'application/vnd.github+json',
+                'Content-Type': 'application/json',
+                'X-GitHub-Api-Version': '2022-11-28'
+            };
+        },
+        async ghFetch(path, options) {
+            const url = `https://api.github.com/repos/${this.ghConfig.repo}/${path}`;
+            const res = await fetch(url, { ...(options || {}), headers: { ...this.ghHeaders(), ...(options?.headers || {}) } });
+            const json = await res.json().catch(() => ({}));
+            if (!res.ok) {
+                throw new Error(json.message || `Error HTTP ${res.status}`);
+            }
+            return json;
+        },
+        async testGithubConnection() {
+            this.isTestingGh = true;
+            this.ghTestResult = null;
+            try {
+                const repo = await this.ghFetch('');
+                this.ghTestResult = {
+                    ok: true,
+                    message: `Conectado a ${repo.full_name} (permiso push: ${repo.permissions?.push ? 'Sí' : 'Verificar token'})`
+                };
+            } catch (e) {
+                this.ghTestResult = { ok: false, message: 'No se pudo conectar: ' + e.message };
+            } finally {
+                this.isTestingGh = false;
+            }
+        },
+        async syncFromGithub() {
+            if (!this.hasGithubToken) {
+                this.openGithubModal();
+                return;
+            }
+            this.isSyncing = true;
+            try {
+                const file = await this.ghFetch(`contents/planes.json?ref=${encodeURIComponent(this.ghConfig.branch)}`);
+                const decoded = decodeURIComponent(escape(atob(file.content.replace(/\n/g, ''))));
+                this.applyLoadedData(JSON.parse(decoded));
+                this.showToast('Sincronizado con la última versión de GitHub.', 'success');
+            } catch (e) {
+                this.showToast('Error al leer desde GitHub: ' + e.message, 'error');
+            } finally {
+                this.isSyncing = false;
+            }
+        },
+        openDiffModal() {
+            this.commitMessage = `feat: actualizar planes y aranceles (${this.nextVersion} - ${this.updatedLabel})`;
+            this.showDiffModal = true;
+        },
+        async publishToGithub() {
+            if (!this.hasGithubToken) {
+                this.showToast('Primero conectá tu token de GitHub para publicar automáticamente.', 'info');
+                this.openGithubModal();
+                return;
+            }
+
+            this.isPublishing = true;
+            try {
+                const branch = this.ghConfig.branch || 'main';
+                const newVersion = this.nextVersion;
+                const vNumMatch = newVersion.match(/(\d+)$/);
+                const vNum = vNumMatch ? vNumMatch[1] : Date.now();
+                const message = (this.commitMessage || `feat: actualizar planes y aranceles (${newVersion} - ${this.updatedLabel})`).trim();
+
+                // 1. Obtener SHA actual del head de la rama
+                const refData = await this.ghFetch(`git/ref/heads/${encodeURIComponent(branch)}`);
+                const baseCommitSha = refData.object.sha;
+
+                const commitData = await this.ghFetch(`git/commits/${baseCommitSha}`);
+                const baseTreeSha = commitData.tree.sha;
+
+                // 2. Leer index.html actual para actualizar solo el cache-buster ?v=XX
+                const indexFile = await this.ghFetch(`contents/index.html?ref=${encodeURIComponent(branch)}`);
+                const indexContent = decodeURIComponent(escape(atob(indexFile.content.replace(/\n/g, ''))));
+                const updatedIndex = indexContent.replace(/planes\.js(\?v=[^"']*)?/, `planes.js?v=${vNum}`);
+
+                // 3. Generar contenido de planes.js y planes.json
+                const planesJsContent   = this.buildPlanesJs(newVersion);
+                const planesJsonContent = this.buildPlanesJson(newVersion);
+
+                // 4. Crear blobs UTF-8
+                const makeBlob = async (content) => {
+                    const b = await this.ghFetch('git/blobs', {
+                        method: 'POST',
+                        body: JSON.stringify({ content, encoding: 'utf-8' })
+                    });
+                    return b.sha;
+                };
+
+                const [jsSha, jsonSha, htmlSha] = await Promise.all([
+                    makeBlob(planesJsContent),
+                    makeBlob(planesJsonContent),
+                    makeBlob(updatedIndex)
+                ]);
+
+                // 5. Crear un único tree y commit atómico (dispara 1 solo deploy en Netlify)
+                const treeData = await this.ghFetch('git/trees', {
+                    method: 'POST',
+                    body: JSON.stringify({
+                        base_tree: baseTreeSha,
+                        tree: [
+                            { path: 'planes.js',   mode: '100644', type: 'blob', sha: jsSha },
+                            { path: 'planes.json', mode: '100644', type: 'blob', sha: jsonSha },
+                            { path: 'index.html',  mode: '100644', type: 'blob', sha: htmlSha }
+                        ]
+                    })
+                });
+
+                const newCommit = await this.ghFetch('git/commits', {
+                    method: 'POST',
+                    body: JSON.stringify({
+                        message,
+                        tree: treeData.sha,
+                        parents: [baseCommitSha]
+                    })
+                });
+
+                // 6. Avanzar la rama main
+                await this.ghFetch(`git/refs/heads/${encodeURIComponent(branch)}`, {
+                    method: 'PATCH',
+                    body: JSON.stringify({ sha: newCommit.sha, force: false })
+                });
+
+                // 7. Marcar estado local como limpio
+                this.currentVersion = newVersion;
+                this.originalUpdatedLabel = this.updatedLabel;
+                this.plans.forEach((p, idx) => { p._origId = 'orig_' + (idx + 1); });
+                this.originalPlansList = this.plans.map(p => ({ ...p, lists: [...(p.lists || [])] }));
+                this.originalSnapshot = this.serializedCurrent;
+                this.commitMessage = '';
+
+                this.showToast(`¡Publicado! Commit ${newCommit.sha.slice(0, 7)} en ${branch}. Netlify desplegando.`, 'success');
+            } catch (e) {
+                this.showToast('Error al publicar: ' + e.message, 'error');
+            } finally {
+                this.isPublishing = false;
+            }
+        },
+
+        /* -------- Utilidades -------- */
+        formatNum(n) {
+            return Number(n || 0).toFixed(2);
+        },
+        formatMoney(v) {
+            return Math.round(Number(v) || 0).toLocaleString('es-AR');
+        },
+        showToast(message, type) {
+            clearTimeout(this.toastTimer);
+            this.toast = { message, type: type || 'info' };
+            this.toastTimer = setTimeout(() => { this.toast = null; }, 4500);
+        }
+    }
+}).mount('#app');
+</script>
+</body>
+</html>
