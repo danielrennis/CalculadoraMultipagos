@@ -1,5 +1,5 @@
 {
-  "version": "ryr_plans_v15",
+  "version": "ryr_plans_v16",
   "updated": "Diciembre 2026",
   "plans": [
     {
@@ -64,8 +64,8 @@
     },
     {
       "team": "Unicobros",
-      "name": "Tuya - 6 Cuotas Promo (hasta 31/12)",
-      "coefficient": 1.1111,
+      "name": "Tuya - 6 Cuotas Promo (2 al 5/01/27)",
+      "coefficient": 1.1403,
       "color": "purple"
     },
     {
